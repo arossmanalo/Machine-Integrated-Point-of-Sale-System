@@ -45,12 +45,13 @@
 #endif
 
 // Channel n sends its start pulses on OUTPUT_PINS[n - 1] and reads its running signal on
-// INPUT_PINS[n - 1]: neighbouring terminals, output above input with the USB ports at the top.
-// Right strip: 14/13, 12/11, 10/9, 8/18, 17/16, 15/7, 6/5, then the link light on 4.
-// Left strip: 21/47, 39/40, 41/42, 2/1.
+// INPUT_PINS[n - 1]. Right strip (USB ports at the top): 14/13, 12/11, 10/9, 8/18, 17/16, 15/7,
+// 6/5 as neighbouring pairs, then the link light on 4. Left strip: 21/40, 47/39, 1/41, 2/42.
+// GPIO 39-42 are only ever inputs: they are JTAG pins that go high whenever the program is not
+// running (a power-on that stalls), and as a start output that would hand a machine a coin.
 // Keep in step with MACHINE_CHANNEL_TERMINALS in src/machines/protocol.ts.
-const int OUTPUT_PINS[] = {14, 12, 10, 8, 17, 15, 6, 21, 39, 41, 2};
-const int INPUT_PINS[] = {13, 11, 9, 18, 16, 7, 5, 47, 40, 42, 1};
+const int OUTPUT_PINS[] = {14, 12, 10, 8, 17, 15, 6, 21, 47, 1, 2};
+const int INPUT_PINS[] = {13, 11, 9, 18, 16, 7, 5, 40, 39, 41, 42};
 const int NUM_CHANNELS = sizeof(OUTPUT_PINS) / sizeof(OUTPUT_PINS[0]);
 const int LINK_LED_PIN = 4;
 const int LINK_LED_ON = HIGH;

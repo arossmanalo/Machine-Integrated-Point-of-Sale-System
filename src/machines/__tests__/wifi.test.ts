@@ -134,9 +134,14 @@ describe('protocol', () => {
   it('names the start and signal terminals of each of the 11 channels', () => {
     expect(MAX_CHANNEL).toBe(11);
     expect(channelTerminals(1)).toEqual({ start: 'IO14', signal: 'IO13' });
-    expect(channelTerminals(11)).toEqual({ start: 'IO2', signal: 'IO1' });
+    expect(channelTerminals(11)).toEqual({ start: 'IO2', signal: 'IO42' });
     expect(channelTerminals(0)).toBeNull();
     expect(channelTerminals(12)).toBeNull();
+  });
+
+  it('never starts a machine from IO39-IO42, which go high while the program is not running', () => {
+    const jtag = ['IO39', 'IO40', 'IO41', 'IO42'];
+    expect(MACHINE_CHANNEL_TERMINALS.filter((t) => jtag.includes(t.start))).toEqual([]);
   });
 
   it('uses the same pins as the sketch, with terminal 4 left for the link light', () => {

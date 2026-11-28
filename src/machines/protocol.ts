@@ -45,10 +45,11 @@ export const MACHINE_CHANNEL_TERMINALS: readonly ChannelTerminals[] = [
   { start: 'IO17', signal: 'IO16' },
   { start: 'IO15', signal: 'IO7' },
   { start: 'IO6', signal: 'IO5' },
-  { start: 'IO21', signal: 'IO47' },
-  { start: 'IO39', signal: 'IO40' },
-  { start: 'IO41', signal: 'IO42' },
-  { start: 'IO2', signal: 'IO1' },
+  // IO39-IO42 go high while the board's program is not running, so they are signals only.
+  { start: 'IO21', signal: 'IO40' },
+  { start: 'IO47', signal: 'IO39' },
+  { start: 'IO1', signal: 'IO41' },
+  { start: 'IO2', signal: 'IO42' },
 ];
 export const MAX_CHANNEL = MACHINE_CHANNEL_TERMINALS.length;
 export const MIN_KEY_LENGTH = 12;

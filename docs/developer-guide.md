@@ -22,7 +22,7 @@ In **Manage › Machines**, turn on **Multi-cycle** to make staff pick a cycle b
 
 **Start pulses.** A start works like dropping coins in the machine's slot: it sends a number of pulses, each a set length, with a gap between them. Set all three per machine: **Number of pulses** (1 to 50), **Pulse length** and **Gap between** (20 to 5000 milliseconds; 1000 ms is one second). The defaults are 1 pulse of 500 ms with a 500 ms gap. To give other machines the same pulses, pick **All machines** or **Selected machines** under **Use these pulses on** before saving; their run time and top-up settings are left alone.
 
-The machine controller (ESP32-S3) has 11 channels, one per machine. Each channel has two neighbouring terminals: the **start** terminal sends the coin pulses to the machine, and the **signal** terminal reads the machine's running signal. The app shows both next to each machine. The terminal is the number printed on the board (IO14 is the terminal labelled 14).
+The machine controller (ESP32-S3) has 11 channels, one per machine. Each channel has two terminals (neighbours on the right strip; on the left strip, channels 8 to 11 are not, see the table): the **start** terminal sends the coin pulses to the machine, and the **signal** terminal reads the machine's running signal. The app shows both next to each machine. The terminal is the number printed on the board (IO14 is the terminal labelled 14).
 
 | Channel | Start (output) | Running signal (input) | Green strip (USB ports at the top) |
 |---|---|---|---|
@@ -33,11 +33,13 @@ The machine controller (ESP32-S3) has 11 channels, one per machine. Each channel
 | 5 | IO17 | IO16 | right strip |
 | 6 | IO15 | IO7 | right strip |
 | 7 | IO6 | IO5 | right strip |
-| 8 | IO21 | IO47 | left strip |
-| 9 | IO39 | IO40 | left strip |
-| 10 | IO41 | IO42 | left strip |
-| 11 | IO2 | IO1 | left strip |
+| 8 | IO21 | IO40 | left strip |
+| 9 | IO47 | IO39 | left strip |
+| 10 | IO1 | IO41 | left strip |
+| 11 | IO2 | IO42 | left strip |
 | link light | IO4 | | right strip |
+
+Terminals 39 to 42 are only used as signal inputs. They go high whenever the board is on but its program is not running (for example a power-on that stalls until RET is pressed), and on a start terminal that would give a machine a free coin. Changed on 2026-11-28: before, channels 9 and 10 started on 39 and 41.
 
 **The running signal is 5 V; the board takes 3.3 V at most.** Never wire a machine's 5 V signal straight to a signal terminal: it can destroy the board. Put a voltage divider in between (machine signal → 10 kΩ → signal terminal → 20 kΩ → GND, with the machine's ground joined to the board's GND), or an optocoupler. With an optocoupler that pulls the terminal to GND while the machine runs, set `INPUT_ACTIVE_LEVEL` to `LOW` in the sketch. An unwired signal terminal reads as "not running".
 

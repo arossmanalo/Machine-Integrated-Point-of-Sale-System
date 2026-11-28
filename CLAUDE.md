@@ -63,7 +63,7 @@ Stop employees from using the washers and dryers for personal laundry. Machines 
 
 - One LED per machine stands in for the machine's coin input. The hardware side (relays or optocouplers on each machine's coin input, mounting) will be done by my dad later.
 - Hardware (2026-11-25): ESP32-S3 DevKitC-1 style board with an ESP32-S3-WROOM-1 N16R8 module, two USB-C ports and an RGB LED, on a screw-terminal base. Replaced the 14-channel ESP32 DevKit (WROOM-32, HW-394). LEDs each through a 220Ω resistor, with a shared GND rail. The LED is off when idle and lights only during each pulse (`ACTIVE_LEVEL = HIGH` in the sketch).
-- 11 channels (2026-11-27), one per machine, each a pair of neighbouring screw terminals labelled with their GPIO numbers: the start output and the machine's running-signal input. Terminal 4 is the link light.
+- 11 channels (2026-11-27, left strip remapped 2026-11-28), one per machine, each a pair of screw terminals labelled with their GPIO numbers (neighbours on the right strip only): the start output and the machine's running-signal input. Terminal 4 is the link light.
 
   | Channel | Start (output) | Running signal (input) | Green strip (USB ports at the top) |
   |---|---|---|---|
@@ -74,13 +74,13 @@ Stop employees from using the washers and dryers for personal laundry. Machines 
   | 5 | IO17 | IO16 | right strip |
   | 6 | IO15 | IO7 | right strip |
   | 7 | IO6 | IO5 | right strip |
-  | 8 | IO21 | IO47 | left strip |
-  | 9 | IO39 | IO40 | left strip |
-  | 10 | IO41 | IO42 | left strip |
-  | 11 | IO2 | IO1 | left strip |
+  | 8 | IO21 | IO40 | left strip |
+  | 9 | IO47 | IO39 | left strip |
+  | 10 | IO1 | IO41 | left strip |
+  | 11 | IO2 | IO42 | left strip |
   | link light | IO4 | | right strip |
 
-- These avoid the boot-strapping pins (0, 3, 45, 46), native USB (19, 20), serial RX/TX (43, 44), flash (26–32), the octal PSRAM of R8 modules (35–37) and 38/48 (one drives the RGB LED). Not yet checked for power-on blips on the real board: test with an LED on each output and drop any that blinks at boot. The lists live in `OUTPUT_PINS`/`INPUT_PINS`/`LINK_LED_PIN` in the sketch and `MACHINE_CHANNEL_TERMINALS` in `protocol.ts` (a test compares them); change both together. The sketch refuses to compile for anything but the ESP32-S3. More than 11 machines needs an I/O expander (MCP23017 or PCF8575) or a second board.
+- These avoid the boot-strapping pins (0, 3, 45, 46), native USB (19, 20), serial RX/TX (43, 44), flash (26–32), the octal PSRAM of R8 modules (35–37) and 38/48 (one drives the RGB LED). GPIO 39–42 (JTAG) go high whenever the program is not running (a cold power-on can stall until RET is pressed; the fix is a 1–10 µF capacitor from EN to GND), so they are only inputs, never start outputs (2026-11-28). Not yet checked for power-on blips on the real board: test with an LED on each output and drop any that blinks at boot. The lists live in `OUTPUT_PINS`/`INPUT_PINS`/`LINK_LED_PIN` in the sketch and `MACHINE_CHANNEL_TERMINALS` in `protocol.ts` (a test compares them); change both together. The sketch refuses to compile for anything but the ESP32-S3. More than 11 machines needs an I/O expander (MCP23017 or PCF8575) or a second board.
 - Running signal inputs: the machines give 5 V while running; the S3 pins take 3.3 V, so each input goes through a divider (10k/20k) or an optocoupler (`INPUT_ACTIVE_LEVEL` LOW for an optocoupler pulling to GND). Inputs use `INPUT_PULLDOWN` (unwired = not running), count as on after `INPUT_ON_MS` (500 ms) and off after `INPUT_OFF_MS` (5 s). Serial prints `RUNNING <n>` and `STOPPED <n>`.
 - Link light (GPIO 4): off without Wi-Fi, blinking on Wi-Fi when no `/status` came in the last 45 s (`APP_SEEN_TIMEOUT_MS`), steady with both. Any `/status` request counts, so it shows that something is asking, not proof that it is this tablet.
 - `WiFi.setSleep(false)` is required: with modem sleep on, the tablet intermittently could not reach the ESP32.
