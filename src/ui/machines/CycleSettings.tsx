@@ -68,16 +68,19 @@ const digitsOnly = (text: string) => text.replace(/\D/g, '');
 
 /**
  * A washer's cycles as a table: a tick box to offer the cycle or not, then its name, pulses and
- * minutes. Unticked cycles stay saved but are not offered when the washer runs.
+ * minutes (hidden with real-time sync, where they are unused). Unticked cycles stay saved but are
+ * not offered when the washer runs.
  */
 export function CycleTable({
   drafts,
   onChange,
   onAdd,
+  showMinutes,
 }: {
   drafts: readonly CycleDraft[];
   onChange: (draft: CycleDraft) => void;
   onAdd: () => void;
+  showMinutes: boolean;
 }) {
   return (
     <View style={styles.table}>
@@ -91,9 +94,11 @@ export function CycleTable({
         <Text variant="label" style={styles.flex}>
           Pulses
         </Text>
-        <Text variant="label" style={styles.flex}>
-          Minutes
-        </Text>
+        {showMinutes && (
+          <Text variant="label" style={styles.flex}>
+            Minutes
+          </Text>
+        )}
       </Row>
       {drafts.map((draft) => (
         <Row key={draft.id}>
@@ -121,14 +126,16 @@ export function CycleTable({
             keyboardType="number-pad"
             style={styles.flex}
           />
-          <TextField
-            label={`${draft.name} minutes`}
-            hideLabel
-            value={draft.minutes}
-            onChangeText={(text) => onChange({ ...draft, minutes: digitsOnly(text) })}
-            keyboardType="number-pad"
-            style={styles.flex}
-          />
+          {showMinutes && (
+            <TextField
+              label={`${draft.name} minutes`}
+              hideLabel
+              value={draft.minutes}
+              onChangeText={(text) => onChange({ ...draft, minutes: digitsOnly(text) })}
+              keyboardType="number-pad"
+              style={styles.flex}
+            />
+          )}
         </Row>
       ))}
       <Row>
@@ -147,10 +154,13 @@ type CycleTargets = 'this' | 'all' | 'selected';
 export function AddCycleDialog({
   machine,
   washers,
+  showMinutes,
   onClose,
 }: {
   machine: MachineRow;
   washers: readonly MachineRow[];
+  /** False with real-time sync: the cycle keeps the washer's run time, unused while sync is on. */
+  showMinutes: boolean;
   onClose: () => void;
 }) {
   const actor = useActor();
@@ -210,13 +220,15 @@ export function AddCycleDialog({
           keyboardType="number-pad"
           style={styles.flex}
         />
-        <TextField
-          label="Minutes"
-          value={minutesText}
-          onChangeText={(text) => setMinutesText(digitsOnly(text))}
-          keyboardType="number-pad"
-          style={styles.flex}
-        />
+        {showMinutes && (
+          <TextField
+            label="Minutes"
+            value={minutesText}
+            onChangeText={(text) => setMinutesText(digitsOnly(text))}
+            keyboardType="number-pad"
+            style={styles.flex}
+          />
+        )}
       </Row>
       {name.trim() !== '' && problem && <Text tone="danger">{problem}</Text>}
       {others.length > 0 && (

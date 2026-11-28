@@ -77,19 +77,22 @@ function topUpSummary(topUps: readonly DryerTopUpRow[]): string {
 
 /**
  * `cycles`: the washer's cycles that are switched on, when Multi-cycle is on; empty otherwise.
- * `topUps`: the dryer's top-ups.
+ * `topUps`: the dryer's top-ups. `showTimes`: false with real-time sync, where run times are unused.
  */
 function machineSummary(
   machine: MachineRow,
   cycles: readonly MachineCycleRow[],
   topUps: readonly DryerTopUpRow[],
+  showTimes: boolean,
 ): string {
   const topUp = machine.type === 'DRYER' ? ` · ${topUpSummary(topUps)}` : '';
   if (cycles.length > 0) {
-    const list = cycles.map((cycle) => `${cycle.name} ${cycle.pulses}× ${cycle.minutes} min`).join(', ');
+    const list = cycles
+      .map((cycle) => `${cycle.name} ${cycle.pulses}×${showTimes ? ` ${cycle.minutes} min` : ''}`)
+      .join(', ');
     return `${list} · ${machine.pulseOnMs} ms on, ${machine.pulseOffMs} ms off${topUp}`;
   }
-  return `${machine.runMinutes} min run · ${pulseSummary(machine)}${topUp}`;
+  return `${showTimes ? `${machine.runMinutes} min run · ` : ''}${pulseSummary(machine)}${topUp}`;
 }
 
 export default function MachineSettings() {
@@ -240,7 +243,7 @@ function MachineSetup() {
                 title={machine.name}
                 subtitle={`${MACHINE_TYPE_LABELS[machine.type]} · channel ${machine.hardwareChannel} (${
                   terminalsLabel(machine.hardwareChannel)
-                }) · ${machineSummary(machine, cyclesFor(machine), topUpsFor(machine))}`}
+                }) · ${machineSummary(machine, cyclesFor(machine), topUpsFor(machine), !realTimeSync)}`}
                 right={
                   <Row>
                     {!machine.enabled && <Badge label="Off" tone="warning" />}
@@ -260,6 +263,7 @@ function MachineSetup() {
           machine={editing === 'new' ? null : editing}
           machines={machines}
           multiCycle={multiCycle}
+          showTimes={!realTimeSync}
           nextChannel={machines.reduce((max, m) => Math.max(max, m.hardwareChannel), 0) + 1}
           onClose={() => setEditing(null)}
         />
@@ -274,12 +278,15 @@ function MachineDialog({
   machine,
   machines,
   multiCycle,
+  showTimes,
   nextChannel,
   onClose,
 }: {
   machine: MachineRow | null;
   machines: readonly MachineRow[];
   multiCycle: boolean;
+  /** False with real-time sync: the machine's signal decides how long it runs, so run times are hidden. */
+  showTimes: boolean;
   nextChannel: number;
   onClose: () => void;
 }) {
@@ -409,13 +416,13 @@ function MachineDialog({
           drafts={drafts}
           onChange={(draft) => setCycleEdits({ ...cycleEdits, [draft.id]: draft })}
           onAdd={() => setAddingCycle(true)}
+          showMinutes={showTimes}
         />
       )}
       {cycleError && <Text tone="danger">{cycleError}</Text>}
       {multiCycle && type === 'WASHER' && !machine && (
         <Text tone="muted">
-          A new washer gets Delicates, Light, Medium and Heavy with the pulses and run time below. Open it again after
-          adding to change them or add your own.
+          {`A new washer gets Delicates, Light, Medium and Heavy with the pulses${showTimes ? ' and run time' : ''} below. Open it again after adding to change them or add your own.`}
         </Text>
       )}
       <Row wrap style={{ alignItems: 'flex-start' }}>
@@ -453,7 +460,7 @@ function MachineDialog({
           {`Saving also gives ${copyTo.length} other machine${copyTo.length === 1 ? '' : 's'} these start pulses. Their cycles, run times and top-up settings stay as they are.`}
         </Text>
       )}
-      {usesOwnStart && (
+      {usesOwnStart && showTimes && (
         <TextField
           label="Run time (minutes)"
           value={runText}
@@ -507,6 +514,7 @@ function MachineDialog({
         <AddCycleDialog
           machine={machine}
           washers={machines.filter((m) => m.type === 'WASHER')}
+          showMinutes={showTimes}
           onClose={() => setAddingCycle(false)}
         />
       )}

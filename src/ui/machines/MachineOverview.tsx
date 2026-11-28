@@ -65,7 +65,7 @@ export function MachineOverview() {
     const start =
       onCycles.length > 0
         ? `${onCycles.length} cycle${onCycles.length === 1 ? '' : 's'}`
-        : `${machine.runMinutes} min · ${coins(machine.pulseCount)}`;
+        : `${settings.realTimeSync ? '' : `${machine.runMinutes} min · `}${coins(machine.pulseCount)}`;
     if (machine.type !== 'DRYER') return `${MACHINE_TYPE_LABELS[machine.type]} · ${start}`;
     const offered = topUpsOf(machine).filter((topUp) => topUp.enabled);
     const topUpText =
@@ -129,6 +129,7 @@ export function MachineOverview() {
           machine={viewing}
           cycles={cyclesOf(viewing)}
           topUps={topUpsOf(viewing)}
+          showTimes={!settings.realTimeSync}
           onClose={() => setViewing(null)}
         />
       )}
@@ -166,11 +167,14 @@ function MachineDetails({
   machine,
   cycles,
   topUps,
+  showTimes,
   onClose,
 }: {
   machine: MachineRow;
   cycles: readonly MachineCycleRow[];
   topUps: readonly DryerTopUpRow[];
+  /** False with real-time sync: the machine's signal decides how long it runs. */
+  showTimes: boolean;
   onClose: () => void;
 }) {
   const actor = useActor();
@@ -250,8 +254,12 @@ function MachineDetails({
         onChange={setEnabled}
       />
       <Panel>
-        <ListRow title="Type" right={<Text>{MACHINE_TYPE_LABELS[machine.type]}</Text>} last={usesCycles} />
-        {!usesCycles && <ListRow title="Run time" right={<Text>{`${machine.runMinutes} min`}</Text>} last />}
+        <ListRow
+          title="Type"
+          right={<Text>{MACHINE_TYPE_LABELS[machine.type]}</Text>}
+          last={usesCycles || !showTimes}
+        />
+        {!usesCycles && showTimes && <ListRow title="Run time" right={<Text>{`${machine.runMinutes} min`}</Text>} last />}
       </Panel>
       {!usesCycles && (
         <TextField
@@ -274,9 +282,11 @@ function MachineDetails({
             <Text variant="label" style={styles.flex}>
               Coins
             </Text>
-            <Text variant="label" style={styles.flex}>
-              Minutes
-            </Text>
+            {showTimes && (
+              <Text variant="label" style={styles.flex}>
+                Minutes
+              </Text>
+            )}
           </Row>
           {cycles.map((cycle) => (
             <Row key={cycle.id}>
@@ -297,12 +307,12 @@ function MachineDetails({
                 keyboardType="number-pad"
                 style={styles.flex}
               />
-              <Text style={[styles.flex, styles.number]}>{cycle.minutes}</Text>
+              {showTimes && <Text style={[styles.flex, styles.number]}>{cycle.minutes}</Text>}
             </Row>
           ))}
           {!usesCycles && (
             <Text tone="muted">
-              {`With no cycle offered, staff are not asked for one and the washer runs ${machine.runMinutes} min.`}
+              {`With no cycle offered, staff are not asked for one and the washer gets ${coins(machine.pulseCount)}${showTimes ? ` and runs ${machine.runMinutes} min` : ''}.`}
             </Text>
           )}
         </View>
