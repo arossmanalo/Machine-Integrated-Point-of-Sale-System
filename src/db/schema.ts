@@ -206,6 +206,11 @@ export const machines = sqliteTable('machines', {
    * press Start on it; its running signal ends the wait. Null when not waiting.
    */
   awaitingStartAt: integer('awaiting_start_at'),
+  /**
+   * Real-time sync: the log row (`machine_unlocks.id`) of the machine's latest run, which gets the
+   * times its running signal came on and went off. Kept after the run ends.
+   */
+  runLogId: integer('run_log_id'),
   /** Legacy (migration 0014, a 30-second wait that was dropped the same day): unread. */
   signalSeen: bool('signal_seen').notNull().default(false),
   /** Legacy (migration 0014): unread. */
@@ -271,7 +276,11 @@ export const machineUnlocks = sqliteTable(
     orderId: text('order_id'),
     employeeUserId: text('employee_user_id'),
     employeeName: text('employee_name').notNull(),
-    kind: text('kind', { enum: ['ORDER', 'OVERRIDE', 'OVERRIDE_DENIED', 'TEST', 'TOP_UP'] }).notNull(),
+    /**
+     * NO_ORDER (real-time sync): the machine's running signal came on without coins from the app.
+     * Written by the app, not a person: `employeeUserId` is null and `result` is ACKED (it ran).
+     */
+    kind: text('kind', { enum: ['ORDER', 'OVERRIDE', 'OVERRIDE_DENIED', 'TEST', 'TOP_UP', 'NO_ORDER'] }).notNull(),
     overrideReason: text('override_reason'),
     overrideNote: text('override_note'),
     result: text('result', {
@@ -286,6 +295,12 @@ export const machineUnlocks = sqliteTable(
     chargeItemId: integer('charge_item_id'),
     /** Legacy (migration 0014): unread. */
     startLogId: integer('start_log_id'),
+    /** Real-time sync: when the machine's running signal came on and went off for this run. */
+    runStartedAt: integer('run_started_at'),
+    runEndedAt: integer('run_ended_at'),
+    /** NO_ORDER rows: when the owner (or developer) marked it as checked, and who. */
+    checkedAt: integer('checked_at'),
+    checkedByName: text('checked_by_name'),
   },
   (t) => [index('unlocks_order').on(t.orderId), index('unlocks_at').on(t.at)],
 );

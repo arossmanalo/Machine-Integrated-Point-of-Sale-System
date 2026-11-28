@@ -44,6 +44,21 @@ const machines = [
 ];
 
 describe('daily report', () => {
+  it('flags runs without an order and does not count them as order starts', () => {
+    const report = buildDailyReport({
+      range: DAY,
+      orders: [],
+      payments: [],
+      expenses: [],
+      machines,
+      events: [event({ orderId: null, kind: 'NO_ORDER', employeeName: 'Not from the app' })],
+    });
+    expect(report.checks).toEqual(
+      expect.arrayContaining([{ tone: 'danger', text: '1 machine run without an order from the app.' }]),
+    );
+    expect(report.machines[0]).toMatchObject({ orderStarts: 0, overrides: 0, tests: 0 });
+  });
+
   it('does not expect washer starts for a dry-only order', () => {
     const report = buildDailyReport({
       range: DAY,

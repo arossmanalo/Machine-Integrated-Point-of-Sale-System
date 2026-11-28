@@ -98,6 +98,7 @@ export function ListRow({
   onPress,
   last = false,
   accessibilityLabel,
+  tone,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -111,6 +112,8 @@ export function ListRow({
   onPress?: () => void;
   last?: boolean;
   accessibilityLabel?: string;
+  /** danger: a red card for something the owner has to look at; pair it with a badge that says why. */
+  tone?: 'danger';
 }) {
   const body = (
     <>
@@ -123,7 +126,8 @@ export function ListRow({
       {onPress && <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />}
     </>
   );
-  const rowStyle = [styles.listRow, !last && styles.divider];
+  const danger = tone === 'danger' && styles.listRowDanger;
+  const rowStyle = [styles.listRow, !last && styles.divider, danger];
   if (!onPress) {
     return (
       <View style={rowStyle}>
@@ -147,7 +151,7 @@ export function ListRow({
   );
   if (!trailing) return row;
   return (
-    <View style={[styles.listRowOuter, !last && styles.divider]}>
+    <View style={[styles.listRowOuter, !last && styles.divider, danger]}>
       {row}
       {trailing}
     </View>
@@ -256,6 +260,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   listRowOuter: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg },
+  listRowDanger: { backgroundColor: colors.dangerSoft, borderLeftWidth: 4, borderLeftColor: colors.danger },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   dividerLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   empty: { alignItems: 'flex-start', gap: space.sm, padding: space.xl },

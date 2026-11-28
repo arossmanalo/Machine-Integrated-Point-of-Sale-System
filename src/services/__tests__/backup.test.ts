@@ -8,7 +8,17 @@ import { listCycles } from '../cycles';
 import { listTopUps } from '../topUps';
 import { listExpenses } from '../expenses';
 import { listInventory } from '../inventory';
-import { addMachine, listMachineLog, listMachines, startOrderOnMachine, topUpDryer } from '../machines';
+import {
+  addMachine,
+  applyRunningSignals,
+  listMachineAlerts,
+  listMachineLog,
+  listMachines,
+  markMachineAlertChecked,
+  setRealTimeSync,
+  startOrderOnMachine,
+  topUpDryer,
+} from '../machines';
 import { createOrder, getOrderDetail, listOrderSummaries } from '../orders';
 import { getSetting, setSetting } from '../settings';
 
@@ -167,13 +177,26 @@ describe('full backup', () => {
     await startOrderOnMachine(ctx, controller, testEmployee, order.id, dryerId, receiptOf(order));
     const tenMinutes = listTopUps(ctx).find((t) => t.machineId === dryerId && t.minutes === 10);
     await topUpDryer(ctx, controller, testEmployee, dryerId, tenMinutes?.id ?? 0);
+    // A checked run without an order, with its run times and the machine's link to it.
+    addMachine(ctx, testDeveloper, { name: 'Washer 2', type: 'WASHER', hardwareChannel: 3, enabled: true, ...pulses });
+    setRealTimeSync(ctx, owner, true);
+    applyRunningSignals(ctx, [{ channel: 3, runningMs: 1000 }]);
+    ctx.advance(60 * 1000);
+    applyRunningSignals(ctx, []);
+    const flagged = listMachineAlerts(ctx)[0];
+    markMachineAlertChecked(ctx, owner, flagged?.id ?? 0);
 
     const backup = JSON.parse(JSON.stringify(exportBackup(ctx, owner)));
     expect(detectBackupKind(backup)).toBe('backup');
 
     const fresh = createTestContext();
     const summary = restoreBackup(fresh, owner, backup);
-    expect(summary).toEqual({ orders: 3, customers: 3, unlocks: 3 });
+    expect(summary).toEqual({ orders: 3, customers: 3, unlocks: 4 });
+    expect(listMachineLog(fresh, { start: 0, end: Number.MAX_SAFE_INTEGER })[0]).toMatchObject({
+      kind: 'NO_ORDER',
+      runEndedAt: ctx.now(),
+      checkedByName: 'Aryl',
+    });
     expect(listOrderSummaries(fresh)).toEqual(listOrderSummaries(ctx));
     expect(listMachineLog(fresh, { start: 0, end: Number.MAX_SAFE_INTEGER })).toEqual(
       listMachineLog(ctx, { start: 0, end: Number.MAX_SAFE_INTEGER }),

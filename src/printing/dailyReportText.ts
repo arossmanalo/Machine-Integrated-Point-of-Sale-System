@@ -39,6 +39,7 @@ const ENTRY_KINDS: Record<MachineEntry['kind'], string> = {
   OVERRIDE_DENIED: 'WRONG PIN',
   TEST: 'TEST',
   TOP_UP: 'TOP-UP',
+  NO_ORDER: 'NO ORDER',
 };
 
 const RESULT_NOTES: Partial<Record<MachineEntry['result'], string>> = {

@@ -31,7 +31,7 @@ The washers and dryers only start for an order, and only with that order's recei
 - **For testing only:** until the receipt printer arrives, one test QR code (`docs/test-receipt-qr.png`) works for every open order. On the Machines tab you then pick the order from the list. Anyone holding a copy of it can start machines for any order, so it is removed before the shop relies on receipts.
 
 - While a machine runs, the **Machines** tab shows **In use** with a countdown and the order. Nobody can start it again until the countdown ends. If it finished early, tap **Mark as done**.
-- With **Real-time sync** on, the machine tells the app when it is really running: the Machines tab then shows how long it has been running instead of a countdown, and the machine is free as soon as it stops.
+- With **Real-time sync** on, the machine tells the app when it is really running: the Machines tab then shows how long it has been running instead of a countdown, and the machine is free as soon as it stops. A machine that runs without coins from the app (no order, override or test) shows as running with **No order**, and the owner and admins see a red alert on the **Today** screen.
 - With **Real-time sync** on, **Run machine** sends the coins and the app says **Press Start on Washer 1**: choose the program on the machine and press its Start button. The app sees the machine start by itself and shows how long it has been running. If the machine will not be used after all, tap **Mark as done**.
 - If a start did not go out (offline, busy), the machine shows **Did not start**. Tap **Run machine** to try again (no new scan needed), or **Remove** to take the order off.
 - If the order has used all its washers or dryers, tapping a machine for it opens **Owner override** instead: the owner enters the PIN, or you scan the order's override receipt (see Overrides).
@@ -95,11 +95,16 @@ On the **Machines** tab, tap a machine to see what it has earned today, this mon
 
 **Manage › Machine log** lists every start with the time, machine, order and employee. **Needs a look** shows:
 
+- runs without an order (a red card): the machine ran but the app sent it no coins, so someone started it another way,
 - overrides and wrong PINs,
 - starts that failed (no answer, offline, busy),
 - starts on orders that are still unpaid or were later voided.
 
 An unpaid order that was used to run machines is worth asking about.
+
+With **Real-time sync** on, each start also shows how long the machine ran ("Ran 38 min, 2:10 PM to 2:48 PM"), or how long it has been running so far.
+
+A run without an order also shows as a red alert at the top of the **Today** screen for the owner and admins until the owner taps **Mark as checked** (on the Today screen or in the log). Ask the staff on duty about it first. A pause in the machine longer than about 5 seconds, or pressing Start after **Mark as done**, can also show up this way.
 
 ### Auditing orders
 

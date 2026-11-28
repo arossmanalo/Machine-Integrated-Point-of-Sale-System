@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 
 import { can } from '@/domain/permissions';
 import {
@@ -632,9 +632,19 @@ export function setMultiCycle(ctx: ServiceContext, actor: Actor, on: boolean): v
 /** Puts back the run that a start replaced, when the start sent nothing. */
 function restoreRun(db: Db, machine: MachineRow): void {
   db.update(machines)
-    .set({ runOrderId: machine.runOrderId, runEndsAt: machine.runEndsAt, awaitingStartAt: machine.awaitingStartAt })
+    .set({
+      runOrderId: machine.runOrderId,
+      runEndsAt: machine.runEndsAt,
+      awaitingStartAt: machine.awaitingStartAt,
+      runLogId: machine.runLogId,
+    })
     .where(eq(machines.id, machine.id))
     .run();
+}
+
+/** Points the machine's run at the start's log row, which gets the running signal's times. */
+function linkRun(db: Db, machineId: number, logId: number): void {
+  db.update(machines).set({ runLogId: logId }).where(eq(machines.id, machineId)).run();
 }
 
 /**
@@ -695,6 +705,7 @@ export async function startMachine(
       { ...ctx, db: tx },
       { machine, actor, kind: 'ORDER', orderId: machine.assignedOrderId, result: 'PENDING', cycle: cycle?.name },
     );
+    linkRun(tx, machineId, logId);
     return { machine, logId, pulses, charge };
   });
   const result = await sendAndRecord(ctx, controller, claimed.logId, claimed.machine, claimed.pulses);
@@ -913,12 +924,17 @@ export function startCheck(ctx: ServiceContext, machineId: number): StartCheck {
   return { awaitingStart: machine.awaitingStartAt !== null, running: machine.signalSince !== null };
 }
 
+/** Shown as who started a NO_ORDER run: nobody in the app did. */
+export const NO_ORDER_STARTER = 'Not from the app';
+
 /**
  * Real-time sync: applies a fresh reading of the running signals (the machines whose signal is
  * on). A signal coming on means staff pressed Start: the machine runs from then, for the order
- * whose coins it was waiting with. A signal on a machine the app sent no coins to is ignored:
- * only starts from the app count. A signal going off ends the run and frees the machine. Returns whether
- * anything changed, so screens only re-read when needed.
+ * whose coins it was waiting with, and its log row gets the start time. A signal on a machine the
+ * app sent no coins to still shows the machine as running, with no order, and is logged once as a
+ * NO_ORDER run for the owner to check. A signal going off ends the run, frees the machine and
+ * gives the log row its end time. Returns whether anything changed, so screens only re-read when
+ * needed.
  */
 export function applyRunningSignals(ctx: ServiceContext, signals: readonly RunningSignal[]): boolean {
   if (!getSetting(ctx.db, 'realTimeSync')) return false;
@@ -931,22 +947,80 @@ export function applyRunningSignals(ctx: ServiceContext, signals: readonly Runni
       if (ms !== undefined && machine.signalSince === null) {
         const signalFrom = now - ms;
         const counting = machine.runEndsAt !== null && machine.runEndsAt > signalFrom;
-        // Only a start from the app counts: a signal on a machine without its coins is ignored.
-        if (machine.awaitingStartAt === null && !counting) continue;
-        // A signal already on before the coins went out counts from when the coins were sent.
-        const since = Math.max(signalFrom, machine.awaitingStartAt ?? signalFrom);
-        tx.update(machines)
-          .set({ signalSince: since, awaitingStartAt: null })
-          .where(eq(machines.id, machine.id))
-          .run();
+        if (machine.awaitingStartAt !== null || counting) {
+          // A signal already on before the coins went out counts from when the coins were sent.
+          const since = Math.max(signalFrom, machine.awaitingStartAt ?? signalFrom);
+          tx.update(machines)
+            .set({ signalSince: since, awaitingStartAt: null })
+            .where(eq(machines.id, machine.id))
+            .run();
+          if (machine.runLogId !== null) {
+            tx.update(machineUnlocks)
+              .set({ runStartedAt: since, runEndedAt: null })
+              .where(eq(machineUnlocks.id, machine.runLogId))
+              .run();
+          }
+        } else {
+          const logId = tx
+            .insert(machineUnlocks)
+            .values({
+              at: signalFrom,
+              machineId: machine.id,
+              machineName: machine.name,
+              machineType: machine.type,
+              hardwareChannel: machine.hardwareChannel,
+              orderId: null,
+              employeeUserId: null,
+              employeeName: NO_ORDER_STARTER,
+              kind: 'NO_ORDER',
+              result: 'ACKED',
+              resolvedAt: now,
+              runStartedAt: signalFrom,
+            })
+            .returning({ id: machineUnlocks.id })
+            .get().id;
+          tx.update(machines)
+            .set({ signalSince: signalFrom, runOrderId: null, runLogId: logId })
+            .where(eq(machines.id, machine.id))
+            .run();
+        }
         changed = true;
       } else if (ms === undefined && machine.signalSince !== null) {
         tx.update(machines).set({ signalSince: null, runEndsAt: now }).where(eq(machines.id, machine.id)).run();
+        if (machine.runLogId !== null) {
+          tx.update(machineUnlocks)
+            .set({ runEndedAt: now })
+            .where(and(eq(machineUnlocks.id, machine.runLogId), isNotNull(machineUnlocks.runStartedAt)))
+            .run();
+        }
         changed = true;
       }
     }
     return changed;
   });
+}
+
+/** Runs without an order that the owner has not marked as checked yet, newest first. */
+export function listMachineAlerts(ctx: ServiceContext): MachineUnlockRow[] {
+  return ctx.db
+    .select()
+    .from(machineUnlocks)
+    .where(and(eq(machineUnlocks.kind, 'NO_ORDER'), isNull(machineUnlocks.checkedAt)))
+    .orderBy(desc(machineUnlocks.id))
+    .all();
+}
+
+/** Owner or developer: a run without an order has been looked into, so it stops being an alert. */
+export function markMachineAlertChecked(ctx: ServiceContext, actor: Actor, logId: number): void {
+  requireOwnerRights(actor);
+  const row = ctx.db.select().from(machineUnlocks).where(eq(machineUnlocks.id, logId)).get();
+  if (!row || row.kind !== 'NO_ORDER') throw new UserFacingError('That machine log entry is not a run without an order.');
+  if (row.checkedAt !== null) return;
+  ctx.db
+    .update(machineUnlocks)
+    .set({ checkedAt: ctx.now(), checkedByName: actor.username })
+    .where(eq(machineUnlocks.id, logId))
+    .run();
 }
 
 export interface OverrideInput {
@@ -1016,7 +1090,7 @@ export async function overrideStart(
   if (!ready) return 'not-connected';
   ctx.db
     .update(machines)
-    .set(runFields(ctx.db, machine, orderId, ctx.now(), cycle))
+    .set({ ...runFields(ctx.db, machine, orderId, ctx.now(), cycle), runLogId: logId })
     .where(eq(machines.id, machine.id))
     .run();
   const pulses = startPulsesFor(machine, cycle);
@@ -1061,7 +1135,7 @@ export async function testStart(
   if (result === 'acked' && getSetting(ctx.db, 'realTimeSync')) {
     ctx.db
       .update(machines)
-      .set({ runOrderId: null, runEndsAt: null, awaitingStartAt: ctx.now() })
+      .set({ runOrderId: null, runEndsAt: null, awaitingStartAt: ctx.now(), runLogId: logId })
       .where(eq(machines.id, machine.id))
       .run();
   }
@@ -1119,7 +1193,13 @@ export function lastStarts(ctx: ServiceContext, machineIds: number[]): Map<numbe
   const rows = ctx.db
     .select()
     .from(machineUnlocks)
-    .where(and(inArray(machineUnlocks.machineId, machineIds), eq(machineUnlocks.result, 'ACKED')))
+    .where(
+      and(
+        inArray(machineUnlocks.machineId, machineIds),
+        eq(machineUnlocks.result, 'ACKED'),
+        ne(machineUnlocks.kind, 'NO_ORDER'),
+      ),
+    )
     .orderBy(desc(machineUnlocks.id))
     .all();
   for (const row of rows) {

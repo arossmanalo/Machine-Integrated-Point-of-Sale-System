@@ -11,7 +11,7 @@ import { periodFigures, type PeriodFigures } from './reports';
  * the day they ran.
  */
 
-export type MachineEventKind = 'ORDER' | 'OVERRIDE' | 'OVERRIDE_DENIED' | 'TEST' | 'TOP_UP';
+export type MachineEventKind = 'ORDER' | 'OVERRIDE' | 'OVERRIDE_DENIED' | 'TEST' | 'TOP_UP' | 'NO_ORDER';
 export type MachineEventResult =
   | 'PENDING'
   | 'ACKED'
@@ -341,6 +341,10 @@ function dayChecks(
   if (tests.length > 0) checks.push({ tone: 'warning', text: `${count(tests, 'test start', 'test starts')}.` });
   const noAnswer = dayEvents.filter((e) => e.result === 'TIMEOUT');
   if (noAnswer.length > 0) checks.push({ tone: 'danger', text: `${count(noAnswer, 'start', 'starts')} got no answer; the machine may have run.` });
+  const noOrder = dayEvents.filter((e) => e.kind === 'NO_ORDER');
+  if (noOrder.length > 0) {
+    checks.push({ tone: 'danger', text: `${count(noOrder, 'machine run', 'machine runs')} without an order from the app.` });
+  }
   const denied = dayEvents.filter((e) => e.kind === 'OVERRIDE_DENIED');
   if (denied.length > 0) checks.push({ tone: 'danger', text: `${count(denied, 'wrong owner PIN', 'wrong owner PINs')}.` });
   const onVoided = orderStarts.filter((e) => e.orderId !== null && orderById.get(e.orderId)?.voided);

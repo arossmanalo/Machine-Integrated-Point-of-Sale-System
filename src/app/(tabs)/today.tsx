@@ -1,20 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { formatShopTime, inRange, shopDayRange } from '@/domain/dates';
+import { formatShopDateTime, formatShopTime, inRange, shopDayRange } from '@/domain/dates';
 import { isLowStock } from '@/domain/inventory';
+import { formatRunLength, loggedRunTime } from '@/domain/machinePolicy';
 import { formatPeso } from '@/domain/money';
 import { can } from '@/domain/permissions';
 import { periodFigures } from '@/domain/reports';
 import { isClosedStatus } from '@/domain/statuses';
 import { canRecordExpenses, listExpenses } from '@/services/expenses';
 import { listInventory } from '@/services/inventory';
+import { listMachineAlerts, listMachines, markMachineAlertChecked } from '@/services/machines';
 import { listAllPayments, listOrderSummaries } from '@/services/orders';
 import { useActor, useApp } from '@/state/AppProvider';
-import { useData } from '@/state/hooks';
+import { useAction, useData, useNow } from '@/state/hooks';
 import { useToast } from '@/state/toast';
 import { Button } from '@/ui/Button';
-import { Dialog } from '@/ui/controls';
+import { Badge, Dialog } from '@/ui/controls';
 import { ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
 import { BalanceBadge, StatusBadge } from '@/ui/StatusBadge';
@@ -26,6 +28,8 @@ export default function Today() {
   const [lowStockDismissed, setLowStockDismissed] = useState(false);
   const [recordingExpense, setRecordingExpense] = useState(false);
   const toast = useToast();
+  const action = useAction();
+  const now = useNow(15000);
   const data = useData((c) => {
     const summaries = listOrderSummaries(c);
     return {
@@ -35,6 +39,8 @@ export default function Today() {
       payments: listAllPayments(c),
       expenses: listExpenses(c),
       lowStock: listInventory(c).filter(isLowStock),
+      machineAlerts: can.seeMachineAlerts(actor.role) ? listMachineAlerts(c) : [],
+      machines: new Map(listMachines(c).map((m) => [m.id, m])),
     };
   });
 
@@ -62,6 +68,55 @@ export default function Today() {
         <Notice tone="warning">
           {controllerState.detail ?? 'The machine controller is not connected. Machines cannot be started.'}
         </Notice>
+      )}
+
+      {data.machineAlerts.length > 0 && (
+        <Section
+          title={`${data.machineAlerts.length} machine run${data.machineAlerts.length === 1 ? '' : 's'} without an order`}
+          description="The machine ran but the app sent it no coins: no order, override or test started it. Check with the staff on duty."
+          action={
+            can.viewUnlockLog(actor.role) ? (
+              <Button label="Machine log" kind="quiet" icon="history" onPress={() => router.push('/manage/unlock-log')} />
+            ) : undefined
+          }
+        >
+          <Panel>
+            {data.machineAlerts.map((alert, index) => {
+              const machine = alert.machineId === null ? undefined : data.machines.get(alert.machineId);
+              const time = loggedRunTime(alert, machine, now);
+              return (
+                <ListRow
+                  key={alert.id}
+                  tone="danger"
+                  title={`${alert.machineName} ran without an order`}
+                  subtitle={`Started ${formatShopDateTime(alert.at)}${
+                    time === null || time.state === 'end-not-seen'
+                      ? ''
+                      : time.state === 'running'
+                        ? ` · running for ${formatRunLength(time.ms)}`
+                        : ` · ran ${formatRunLength(time.ms)}`
+                  }`}
+                  right={<Badge label={time?.state === 'running' ? 'Running now' : 'No order'} tone="danger" />}
+                  trailing={
+                    can.checkMachineAlerts(actor.role) ? (
+                      <Button
+                        label="Mark as checked"
+                        kind="secondary"
+                        onPress={() => void action.run((c) => markMachineAlertChecked(c, actor, alert.id))}
+                        busy={action.busy}
+                      />
+                    ) : undefined
+                  }
+                  last={index === data.machineAlerts.length - 1}
+                />
+              );
+            })}
+          </Panel>
+          {!can.checkMachineAlerts(actor.role) && (
+            <Text tone="muted">The owner marks these as checked once they have looked into them.</Text>
+          )}
+          {action.error && <Notice tone="danger">{action.error}</Notice>}
+        </Section>
       )}
 
       <Row wrap style={{ alignItems: 'flex-start' }}>

@@ -9,11 +9,13 @@ import {
   addMachine,
   applyPulsesToMachines,
   assignOrder,
+  listMachineAlerts,
   listMachineLog,
   listMachines,
   machineUsage,
   issueOverrideCode,
   machineEarningsFor,
+  markMachineAlertChecked,
   markRunDone,
   overrideStart,
   readReceiptCode,
@@ -1234,19 +1236,82 @@ describe('real-time sync', () => {
     expect(machineById(washers[2])).toMatchObject({ runOrderId: null, awaitingStartAt: null, signalSince: ctx.now() });
   });
 
-  it('ignores a signal on a machine the app sent no coins to', async () => {
-    const { ctx, owner, controller, order, washers, machineById } = await setup();
+  it('shows a machine running without coins from the app as in use with no order, and flags it once', async () => {
+    const { ctx, owner, controller, order, washers, machineById, log } = await setup();
     setRealTimeSync(ctx, owner, true);
-    expect(applyRunningSignals(ctx, [{ channel: 2, runningMs: 1000 }])).toBe(false);
-    expect(machineById(washers[1])).toMatchObject({ runOrderId: null, signalSince: null });
-    // Coins sent while the signal is already on: it counts as started from the coins.
+    const started = ctx.now() - 1000;
+    expect(applyRunningSignals(ctx, [{ channel: 2, runningMs: 1000 }])).toBe(true);
+    expect(machineById(washers[1])).toMatchObject({ runOrderId: null, signalSince: started });
+    // Readings every few seconds while it runs add nothing.
+    ctx.advance(3000);
+    expect(applyRunningSignals(ctx, [{ channel: 2, runningMs: 4000 }])).toBe(false);
+    const flagged = log().filter((row) => row.kind === 'NO_ORDER');
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatchObject({
+      machineId: washers[1],
+      orderId: null,
+      employeeUserId: null,
+      at: started,
+      runStartedAt: started,
+      runEndedAt: null,
+    });
+    expect(listMachineAlerts(ctx).map((row) => row.id)).toEqual([flagged[0]?.id]);
     await expect(
       startOrderOnMachine(ctx, controller, testEmployee, order.id, washers[1], receiptOf(order)),
-    ).resolves.toBe('acked');
+    ).rejects.toThrow('still running');
+    // The flagged run is not an order start and uses up nothing.
+    expect(machineUsage(ctx, order.id).WASHER).toBe(0);
+    ctx.advance(20 * MIN);
+    applyRunningSignals(ctx, []);
+    expect(log().find((row) => row.kind === 'NO_ORDER')).toMatchObject({ runEndedAt: ctx.now() });
+    expect(machineById(washers[1])).toMatchObject({ signalSince: null, runEndsAt: ctx.now() });
+  });
+
+  it('flags nothing with real-time sync off', async () => {
+    const { ctx, washers, machineById, log } = await setup();
+    expect(applyRunningSignals(ctx, [{ channel: 2, runningMs: 1000 }])).toBe(false);
+    expect(machineById(washers[1])?.signalSince).toBeNull();
+    expect(log().filter((row) => row.kind === 'NO_ORDER')).toEqual([]);
+  });
+
+  it('only the owner or developer marks a run without an order as checked, and it stops being an alert', async () => {
+    const { ctx, owner, developer, log } = await setup();
+    setRealTimeSync(ctx, owner, true);
+    applyRunningSignals(ctx, [{ channel: 2, runningMs: 1000 }]);
+    const flagged = log().find((row) => row.kind === 'NO_ORDER');
+    if (!flagged) throw new Error('expected a flagged run');
+    expect(() => markMachineAlertChecked(ctx, testEmployee, flagged.id)).toThrow();
+    const orderStart = log().find((row) => row.kind !== 'NO_ORDER');
+    if (orderStart) expect(() => markMachineAlertChecked(ctx, developer, orderStart.id)).toThrow();
+    markMachineAlertChecked(ctx, owner, flagged.id);
+    expect(listMachineAlerts(ctx)).toEqual([]);
+    expect(log().find((row) => row.id === flagged.id)).toMatchObject({ checkedAt: ctx.now(), checkedByName: 'owner' });
+  });
+
+  it('gives an order start the time its signal came on and went off', async () => {
+    const { ctx, owner, controller, order, washers, log } = await setup();
+    setRealTimeSync(ctx, owner, true);
+    await startOrderOnMachine(ctx, controller, testEmployee, order.id, washers[1], receiptOf(order));
+    const start = log().find((row) => row.kind === 'ORDER');
+    expect(start).toMatchObject({ runStartedAt: null, runEndedAt: null });
+    ctx.advance(2 * MIN);
+    applyRunningSignals(ctx, [{ channel: 2, runningMs: 30000 }]);
+    const pressed = ctx.now() - 30000;
+    ctx.advance(35 * MIN);
+    applyRunningSignals(ctx, []);
+    expect(log().find((row) => row.id === start?.id)).toMatchObject({ runStartedAt: pressed, runEndedAt: ctx.now() });
+    expect(listMachineAlerts(ctx)).toEqual([]);
+  });
+
+  it('counts a signal already on when the coins go out from the coins, with no flag once coins are sent', async () => {
+    const { ctx, owner, controller, order, washers, machineById, log } = await setup();
+    setRealTimeSync(ctx, owner, true);
+    await startOrderOnMachine(ctx, controller, testEmployee, order.id, washers[1], receiptOf(order));
     const sent = ctx.now();
     ctx.advance(5000);
     applyRunningSignals(ctx, [{ channel: 2, runningMs: 60000 }]);
     expect(machineById(washers[1])).toMatchObject({ runOrderId: order.id, signalSince: sent, awaitingStartAt: null });
+    expect(log().filter((row) => row.kind === 'NO_ORDER')).toEqual([]);
   });
 
   it('switching it off goes back to a countdown from when the machine started or got its coins', async () => {

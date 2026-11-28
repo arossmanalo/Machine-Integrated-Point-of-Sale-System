@@ -17,6 +17,7 @@ import m0012 from './0012_dryer_top_up_types.sql';
 import m0013 from './0013_machine_running_signal.sql';
 import m0014 from './0014_start_signal_wait.sql';
 import m0015 from './0015_awaiting_machine_start.sql';
+import m0016 from './0016_machine_run_times.sql';
 
   export default {
     journal,
@@ -36,7 +37,8 @@ m0011,
 m0012,
 m0013,
 m0014,
-m0015
+m0015,
+m0016
     }
   }
   

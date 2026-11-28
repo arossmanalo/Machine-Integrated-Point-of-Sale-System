@@ -72,6 +72,36 @@ export function minutesRunning(machine: Pick<PolicyMachine, 'signalSince'>, now:
   return machine.signalSince === null ? 0 : Math.max(0, Math.floor((now - machine.signalSince) / 60000));
 }
 
+/** How long a logged run went, measured by the machine's running signal (real-time sync). */
+export type LoggedRunTime = { state: 'ran' | 'running'; ms: number } | { state: 'end-not-seen' };
+
+/**
+ * A log row's run time: finished, still running (only while the machine still points at this row
+ * and its signal is on), or started with no end seen (sync switched off, Mark as done, the
+ * machine removed). Null when no running signal was seen for the row.
+ */
+export function loggedRunTime(
+  row: { id: number; runStartedAt: number | null; runEndedAt: number | null },
+  machine: { runLogId: number | null; signalSince: number | null } | undefined,
+  now: number,
+): LoggedRunTime | null {
+  if (row.runStartedAt === null) return null;
+  if (row.runEndedAt !== null) return { state: 'ran', ms: Math.max(0, row.runEndedAt - row.runStartedAt) };
+  if (machine?.runLogId === row.id && machine.signalSince !== null) {
+    return { state: 'running', ms: Math.max(0, now - row.runStartedAt) };
+  }
+  return { state: 'end-not-seen' };
+}
+
+/** "under 1 min", "12 min", "1 h 5 min". */
+export function formatRunLength(ms: number): string {
+  const minutes = Math.floor(ms / 60000);
+  if (minutes < 1) return 'under 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest === 0 ? '' : ` ${rest} min`}`;
+}
+
 /** Whole minutes left, rounded up, so "1 min" shows until the run really ends. */
 export function minutesLeft(machine: Pick<PolicyMachine, 'runEndsAt'>, now: number): number {
   return machine.runEndsAt === null ? 0 : Math.max(0, Math.ceil((machine.runEndsAt - now) / 60000));

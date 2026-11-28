@@ -30,7 +30,7 @@ import { DEVICE_ONLY_SETTINGS } from './settings';
 
 export const BACKUP_FORMAT = 'laundry-pos-backup';
 /** 2: machine run timers, dryer top-ups and the TOP_UP log kind. */
-export const BACKUP_VERSION = 14;
+export const BACKUP_VERSION = 15;
 
 function readAll(db: Db) {
   return {
@@ -204,6 +204,8 @@ const tableSchemas = {
     signalWaitLogId: maybeInt.default(null),
     // Backups before version 14 had no machine waiting for staff to press Start.
     awaitingStartAt: maybeInt.default(null),
+    // Backups before version 15 did not link a machine to its run's log row.
+    runLogId: maybeInt.default(null),
   }).transform((machine) => ({
     ...machine,
     delicatesPulses: machine.delicatesPulses ?? machine.pulseCount,
@@ -247,7 +249,7 @@ const tableSchemas = {
     orderId: maybeText,
     employeeUserId: maybeText,
     employeeName: text,
-    kind: z.enum(['ORDER', 'OVERRIDE', 'OVERRIDE_DENIED', 'TEST', 'TOP_UP']),
+    kind: z.enum(['ORDER', 'OVERRIDE', 'OVERRIDE_DENIED', 'TEST', 'TOP_UP', 'NO_ORDER']),
     overrideReason: maybeText,
     overrideNote: maybeText,
     result: z.enum(['PENDING', 'ACKED', 'REJECTED', 'BUSY', 'FAILED', 'TIMEOUT', 'NOT_CONNECTED', 'DENIED', 'NO_SIGNAL']),
@@ -256,6 +258,11 @@ const tableSchemas = {
     cycle: maybeText.default(null),
     chargeItemId: maybeInt.default(null),
     startLogId: maybeInt.default(null),
+    // Backups before version 15 had no run times or checked runs without an order.
+    runStartedAt: maybeInt.default(null),
+    runEndedAt: maybeInt.default(null),
+    checkedAt: maybeInt.default(null),
+    checkedByName: maybeText.default(null),
   }),
 };
 

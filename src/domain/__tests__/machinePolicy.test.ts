@@ -3,7 +3,9 @@ import {
   decideStart,
   decideTopUp,
   endAfterTopUp,
+  formatRunLength,
   isRunning,
+  loggedRunTime,
   machineAllowance,
   minutesLeft,
   minutesRunning,
@@ -169,5 +171,32 @@ describe('decideTopUp', () => {
     [dryer, { ...openOrder, status: 'COMPLETED' }, 2000, 'closed'],
   ] as const)('refuses %#: %s', (machine, order, price, reason) => {
     expect(decideTopUp(machine, order, price, NOW)).toMatchObject({ allowed: false, reason });
+  });
+});
+
+describe('logged run time', () => {
+  const row = { id: 7, runStartedAt: 1000, runEndedAt: null };
+
+  it('is the measured length once the signal went off', () => {
+    expect(loggedRunTime({ ...row, runEndedAt: 1000 + 12 * 60000 }, undefined, 0)).toEqual({ state: 'ran', ms: 12 * 60000 });
+  });
+
+  it('keeps counting only while the machine still runs this row', () => {
+    const now = 1000 + 5 * 60000;
+    expect(loggedRunTime(row, { runLogId: 7, signalSince: 1000 }, now)).toEqual({ state: 'running', ms: 5 * 60000 });
+    expect(loggedRunTime(row, { runLogId: 8, signalSince: 1000 }, now)).toEqual({ state: 'end-not-seen' });
+    expect(loggedRunTime(row, { runLogId: 7, signalSince: null }, now)).toEqual({ state: 'end-not-seen' });
+    expect(loggedRunTime(row, undefined, now)).toEqual({ state: 'end-not-seen' });
+  });
+
+  it('is unknown when no running signal was seen', () => {
+    expect(loggedRunTime({ ...row, runStartedAt: null }, { runLogId: 7, signalSince: 1000 }, 5000)).toBeNull();
+  });
+
+  it('reads in minutes and hours', () => {
+    expect(formatRunLength(59000)).toBe('under 1 min');
+    expect(formatRunLength(12 * 60000 + 59000)).toBe('12 min');
+    expect(formatRunLength(60 * 60000)).toBe('1 h');
+    expect(formatRunLength(65 * 60000)).toBe('1 h 5 min');
   });
 });

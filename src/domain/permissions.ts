@@ -39,6 +39,9 @@ export const can = {
   /** Adding and changing machines, cycles and the controller, and Testing mode. */
   manageMachines: developerOnly,
   viewUnlockLog: hasOwnerRights,
+  /** Today's alerts for machine runs without an order; the owner or developer marks them as checked. */
+  seeMachineAlerts: isManager,
+  checkMachineAlerts: hasOwnerRights,
   changeOwnerPin: hasOwnerRights,
   /** Printing an order's one-time override receipt, which stands in for the owner PIN once. */
   issueOverrideReceipts: hasOwnerRights,

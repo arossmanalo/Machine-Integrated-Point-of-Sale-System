@@ -21,6 +21,7 @@ const KIND_LABELS: Record<MachineEntry['kind'], string> = {
   OVERRIDE_DENIED: 'Wrong owner PIN',
   TEST: 'Test start',
   TOP_UP: 'Top-up',
+  NO_ORDER: 'Ran without an order',
 };
 
 const RESULT_LABELS: Record<MachineEntry['result'], string> = {
