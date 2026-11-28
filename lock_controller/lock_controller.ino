@@ -56,6 +56,14 @@ const int NUM_CHANNELS = sizeof(OUTPUT_PINS) / sizeof(OUTPUT_PINS[0]);
 const int LINK_LED_PIN = 4;
 const int LINK_LED_ON = HIGH;
 const unsigned long LINK_BLINK_MS = 500;
+// The board's own RGB LED shows the same: red without Wi-Fi, blinking yellow on Wi-Fi without the
+// app, steady green with both, and off while the program is not running (press RET). While any
+// channel is sending pulses it blinks blue instead, faster. Most
+// DevKitC-1 boards drive it from GPIO 48; some revisions use 38, so change this if it stays dark.
+const int RGB_LED_PIN = 48;
+// Out of 255: the LED is very bright at full power.
+const uint8_t RGB_LEVEL = 40;
+const unsigned long PULSE_BLINK_MS = 150;
 // The app checks in every few seconds (every 20 s with real-time sync off), so this is safely longer.
 const unsigned long APP_SEEN_TIMEOUT_MS = 45000;
 // The level a machine's input has while it runs.
@@ -94,6 +102,7 @@ Train trains[NUM_CHANNELS];
 Input inputs[NUM_CHANNELS];
 bool appSeen = false;
 unsigned long appSeenAt = 0;                        // when the app last asked for /status
+uint32_t rgbShown = 0xFFFFFFFF;                     // colour on the RGB LED, so it is only sent on a change
 char challenge[33] = "";                            // empty = no challenge outstanding
 unsigned long challengeIssuedAt = 0;
 char lastAccepted[33] = "";                         // the challenge of the last start carried out
@@ -210,8 +219,26 @@ void readInputs(unsigned long now) {
 void showLink(unsigned long now) {
   bool wifi = WiFi.status() == WL_CONNECTED;
   bool app = appSeen && now - appSeenAt < APP_SEEN_TIMEOUT_MS;
-  bool on = wifi && (app || (now / LINK_BLINK_MS) % 2 == 0);
+  bool blinkOn = (now / LINK_BLINK_MS) % 2 == 0;
+  bool on = wifi && (app || blinkOn);
   digitalWrite(LINK_LED_PIN, on ? LINK_LED_ON : (LINK_LED_ON == HIGH ? LOW : HIGH));
+
+  bool sending = false;
+  for (int i = 0; i < NUM_CHANNELS; i++) sending = sending || trains[i].remaining > 0;
+
+  uint8_t red = 0, green = 0, blue = 0;
+  if (sending) {
+    if ((now / PULSE_BLINK_MS) % 2 == 0) blue = RGB_LEVEL;
+  } else if (!wifi) red = RGB_LEVEL;
+  else if (app) green = RGB_LEVEL;
+  else if (blinkOn) {
+    red = RGB_LEVEL;
+    green = RGB_LEVEL * 3 / 4;  // a little less green, or it looks lime
+  }
+  uint32_t colour = ((uint32_t)red << 16) | ((uint32_t)green << 8) | blue;
+  if (colour == rgbShown) return;
+  rgbShown = colour;
+  rgbLedWrite(RGB_LED_PIN, red, green, blue);
 }
 
 void handleStatus() {
