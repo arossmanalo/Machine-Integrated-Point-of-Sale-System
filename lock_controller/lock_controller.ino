@@ -62,7 +62,7 @@ const int INPUT_ACTIVE_LEVEL = HIGH;
 // A running signal counts once it holds this long; a stop only after this long, so a short dip
 // between wash phases does not end the run.
 const unsigned long INPUT_ON_MS = 500;
-const unsigned long INPUT_OFF_MS = 10000;
+const unsigned long INPUT_OFF_MS = 5000;
 // The level an output takes during a pulse. HIGH lights the prototype LED and drives most relay
 // and optocoupler modules; an active-LOW module needs LOW here.
 const int ACTIVE_LEVEL = HIGH;
