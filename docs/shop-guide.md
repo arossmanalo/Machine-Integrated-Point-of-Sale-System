@@ -61,7 +61,7 @@ The app downloads updates by itself when it opens and uses them from the next st
 
 ### Recording an expense
 
-If the owner allows it, the **Today** screen has **Record expense**. Enter what it was for, the category and the cost, then **Save expense**. It is saved for today under your name. You cannot see, change or delete expenses after saving; ask the owner or an admin to fix a mistake.
+If the owner allows it, the **Today** screen has **Record expense**. Enter what it was for, the category and the cost, then **Save expense**. It is saved for today under your name. You cannot see, change or delete expenses after saving; ask the owner to fix a mistake.
 
 ### When something goes wrong
 
@@ -134,6 +134,13 @@ When a customer pays by GCash (on a new order or with **Receive payment**), the 
 ### Letting employees record expenses
 
 In **Manage › Shop settings › Expenses**, turn on **Employees can record expenses**. Employees then get **Record expense** on the Today screen. They can only enter today's expenses, saved under their name, and cannot see or delete any. The expense list in **Reports and expenses** shows who entered each one.
+
+### Expenses and categories
+
+The **Expenses** tab of **Reports and expenses** lists every expense, newest first. Search by name or category, or tap a category to see only those.
+
+- **Add category** adds your own category (for example "Water refill") after the built-in ones. It is offered when anyone records an expense and as a filter here. The owner and admins can add them.
+- **Edit** on an expense (owner only) corrects what it was for, its category, cost or date. Who recorded it stays the same. Admins can still delete a wrong expense and record it again.
 
 ### Backups
 

@@ -29,6 +29,8 @@ const settingSchemas = {
   requireReceiptScan: z.boolean(),
   /** When on, employees can enter expenses (today's only); they still cannot see or delete them. */
   employeesRecordExpenses: z.boolean(),
+  /** Expense categories the shop added, shown after the built-in ones. */
+  expenseCategories: z.array(z.string()),
   /** File in the app's document folder with the shop's GCash QR, shown when a customer pays by GCash. */
   gcashQrFile: z.string().nullable(),
   /** Staff pick Delicates, Light, Medium or Heavy before a machine runs; each has its own pulses. */
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lockControllerKey: '',
   requireReceiptScan: true,
   employeesRecordExpenses: false,
+  expenseCategories: [],
   gcashQrFile: null,
   shopTopUps: DEFAULT_TOP_UP_MINUTES.map((minutes) => ({ minutes, price: 0 })),
   multiCycle: false,

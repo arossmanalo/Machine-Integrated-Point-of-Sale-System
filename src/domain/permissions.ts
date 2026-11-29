@@ -31,6 +31,8 @@ export const can = {
   setAuditedStatus: isManager,
   manageInventoryItems: isManager,
   manageExpenses: isManager,
+  /** Correcting an expense that was entered wrong. */
+  editExpenses: hasOwnerRights,
   backdateOrder: hasOwnerRights,
   /** Shop-wide owner settings: GCash QR, top-up prices on new orders, staff expenses. */
   changeOwnerSettings: hasOwnerRights,

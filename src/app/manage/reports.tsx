@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
+import type { ExpenseRow } from '@/db/schema';
 import { formatShopDate, formatShopDayShort, MONTH_NAMES, toShopDate } from '@/domain/dates';
 import { formatPeso } from '@/domain/money';
 import { can } from '@/domain/permissions';
@@ -15,13 +16,14 @@ import {
   type ReportData,
   type ReportPeriod,
 } from '@/domain/reports';
-import { deleteExpense, listExpenses } from '@/services/expenses';
+import { deleteExpense, listExpenseCategories, listExpenses } from '@/services/expenses';
 import { listAllPayments, listOrderSummaries } from '@/services/orders';
 import { useActor, useApp } from '@/state/AppProvider';
 import { useAction, useData } from '@/state/hooks';
+import { useToast } from '@/state/toast';
 import { Button } from '@/ui/Button';
 import { Choice, Stepper } from '@/ui/controls';
-import { ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
+import { ExpenseCategoryDialog, ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
 import { ManageScreen } from '@/ui/ManagerGate';
 import { DailyReportView } from '@/ui/reports/DailyReportView';
@@ -178,16 +180,49 @@ function YearTable({ data, now }: { data: ReportData; now: number }) {
 function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
   const actor = useActor();
   const [adding, setAdding] = useState(false);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [editing, setEditing] = useState<ExpenseRow | null>(null);
   const [query, setQuery] = useState('');
+  // '' shows every category.
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const categories = useData(listExpenseCategories);
   const action = useAction();
+  const toast = useToast();
+  const canEdit = can.editExpenses(actor.role);
   const q = query.trim().toLowerCase();
-  const filtered = rows.filter((e) => !q || e.name.toLowerCase().includes(q) || e.category.toLowerCase().includes(q));
+  const filtered = rows.filter(
+    (e) =>
+      (categoryFilter === '' || e.category === categoryFilter) &&
+      (!q || e.name.toLowerCase().includes(q) || e.category.toLowerCase().includes(q)),
+  );
   return (
-    <Section title="Expenses" action={<Button label="Record expense" icon="plus" onPress={() => setAdding(true)} />}>
+    <Section
+      title="Expenses"
+      action={
+        <Row wrap>
+          <Button label="Add category" kind="secondary" icon="tag-plus-outline" onPress={() => setAddingCategory(true)} />
+          <Button label="Record expense" icon="plus" onPress={() => setAdding(true)} />
+        </Row>
+      }
+    >
       <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name or category" />
+      <Choice
+        label="Category"
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]}
+      />
       <Panel>
         {filtered.length === 0 ? (
-          <EmptyState icon="cash-minus" title="No expenses" body="Record rent, utilities and supplies to see the shop's net." />
+          <EmptyState
+            icon="cash-minus"
+            title="No expenses"
+            body={
+              rows.length === 0
+                ? "Record rent, utilities and supplies to see the shop's net."
+                : 'None match the search or category. Clear the search or pick All.'
+            }
+          />
         ) : (
           filtered.map((expense, index) => (
             <ListRow
@@ -201,6 +236,7 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
                   <Text variant="bodyStrong" tone="danger" numeric>
                     {formatPeso(expense.cost)}
                   </Text>
+                  {canEdit && <Button label="Edit" kind="quiet" onPress={() => setEditing(expense)} />}
                   <Button
                     label="Delete"
                     kind="quiet"
@@ -215,6 +251,15 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
       </Panel>
       {action.error && <Notice tone="danger">{action.error}</Notice>}
       {adding && <ExpenseDialog onClose={() => setAdding(false)} />}
+      {editing && (
+        <ExpenseDialog expense={editing} onClose={() => setEditing(null)} onSaved={() => toast('Expense updated', 'success')} />
+      )}
+      {addingCategory && (
+        <ExpenseCategoryDialog
+          onClose={() => setAddingCategory(false)}
+          onAdded={(name) => toast(`${name} added to the categories`, 'success')}
+        />
+      )}
     </Section>
   );
 }
