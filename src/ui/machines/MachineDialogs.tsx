@@ -31,10 +31,12 @@ import {
   RESULT_MESSAGES,
   startCheck,
   startOrderOnMachine,
+  testStart,
+  testTopUp,
   type OverrideReason,
 } from '@/services/machines';
 import { listCycles } from '@/services/cycles';
-import { offeredTopUpsOf } from '@/services/topUps';
+import { listTopUps, offeredTopUpsOf } from '@/services/topUps';
 import { getOrderDetail, listOrderSummaries } from '@/services/orders';
 import { getSetting } from '@/services/settings';
 import { useActor, useApp } from '@/state/AppProvider';
@@ -775,3 +777,91 @@ const styles = StyleSheet.create({
   tileOff: { opacity: 0.55 },
   confirm: { gap: space.sm, paddingVertical: space.sm },
 });
+
+/**
+ * Testing mode: pick what to send. Washers with Multi-cycle test each cycle; dryers test their
+ * start and each top-up length. Nothing is charged and no countdown is set, so tests can follow
+ * one another straight away.
+ */
+export function TestMachineDialog({
+  machine,
+  onClose,
+}: {
+  machine: MachineRow;
+  onClose: () => void;
+}) {
+  const actor = useActor();
+  const { controller } = useApp();
+  const action = useAction();
+  const report = useReportStart();
+  const cycles = useCyclePicker()(machine);
+  const topUps = useData(listTopUps).filter((topUp) => topUp.machineId === machine.id);
+  // The owner knows pulses as coins; the developer sees the wiring word.
+  const unit = can.manageMachines(actor.role) ? 'pulse' : 'coin';
+  const plural = (count: number) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+  const options: { value: string; label: string; send: (c: ServiceContext) => Promise<StartResult> }[] =
+    machine.type === 'DRYER'
+      ? [
+          {
+            value: 'start',
+            label: `Start · ${plural(machine.pulseCount)}`,
+            send: (c) => testStart(c, controller, actor, machine.id),
+          },
+          ...topUps.map((topUp) => ({
+            value: `top-up-${topUp.id}`,
+            label: `Top-up ${topUp.name} · ${topUp.minutes} min · ${plural(topUp.pulses)}`,
+            send: (c: ServiceContext) => testTopUp(c, controller, actor, machine.id, topUp.id),
+          })),
+        ]
+      : cycles.length > 0
+        ? cycles.map((cycle) => ({
+            value: String(cycle.id),
+            label: `${cycle.name} · ${plural(cycle.pulses)}`,
+            send: (c: ServiceContext) => testStart(c, controller, actor, machine.id, cycle.id),
+          }))
+        : [
+            {
+              value: 'start',
+              label: `Start · ${plural(machine.pulseCount)}`,
+              send: (c: ServiceContext) => testStart(c, controller, actor, machine.id),
+            },
+          ];
+  const [chosen, setChosen] = useState(options[0]?.value ?? 'start');
+  const option = options.find((o) => o.value === chosen) ?? options[0];
+
+  async function send() {
+    if (!option) return;
+    const result = await action.run((c) => option.send(c));
+    if (result.ok) report(result.value, `${machine.name} ${option.label.split(' · ')[0]} (test)`, machine.id);
+  }
+
+  return (
+    <Dialog
+      visible
+      title={`Test ${machine.name}`}
+      onClose={onClose}
+      actions={
+        <>
+          <Button label="Close" kind="secondary" onPress={onClose} />
+          <Button
+            label={`Send ${option?.label.split(' · ')[0] ?? 'test'}`}
+            icon="play-outline"
+            onPress={() => void send()}
+            busy={action.busy}
+          />
+        </>
+      }
+    >
+      <Choice
+        label={machine.type === 'DRYER' ? 'What to test' : 'Cycle'}
+        value={chosen}
+        onChange={setChosen}
+        options={options.map((o) => ({ value: o.value, label: o.label }))}
+      />
+      <Text tone="muted">
+        {`Sends these ${unit}s without an order and logs it as a test. Nothing is charged and no countdown is set, so you can send the next test straight away.`}
+      </Text>
+      {action.error && <Notice tone="danger">{action.error}</Notice>}
+    </Dialog>
+  );
+}

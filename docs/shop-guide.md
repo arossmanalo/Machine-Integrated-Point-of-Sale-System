@@ -161,4 +161,5 @@ Then tap **Save changes**. Each coin count is 1 to 50. To add machines or change
 At the bottom of the **Machines** tab, turn on **Testing mode**. It is off again at the next sign-in, so staff never see it.
 
 - **Test start** on a free machine sends its coins without an order. Nothing is charged, no countdown is set, and the machine log shows it as **Test start**. A washer with Multi-cycle asks which cycle; a dryer asks for **Start** or one of its top-ups.
+- **Manage › Machines** has a **Test** button on every machine too, even one switched off, to check its coins after a repair or a change. It asks the same questions and logs the same way.
 - **Create test order** makes a Pay later order for "Test customer" that takes no supplies, so you can try what staff do: tap a free machine, pick the test order and run it. Tap **Void test order** when you are done.

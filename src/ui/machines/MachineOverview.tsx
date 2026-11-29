@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { DryerTopUpRow, MachineCycleRow, MachineRow } from '@/db/schema';
 import { MACHINE_TYPE_LABELS } from '@/domain/machinePolicy';
 import { centavosToInput, parsePesoInput } from '@/domain/money';
+import { can } from '@/domain/permissions';
 import { STATUS_LABELS } from '@/machines/MachineController';
 import { PULSE_LIMITS } from '@/machines/protocol';
 import { listCycles } from '@/services/cycles';
@@ -27,6 +28,8 @@ import { Text } from '../Text';
 import { TextField } from '../TextField';
 import { space } from '../theme';
 
+import { TestMachineDialog } from './MachineDialogs';
+
 /** The Real-time sync switch's explanation, the same for the owner and the developer. */
 export const REAL_TIME_SYNC_TEXT =
   'Machines report when they start and stop. A running machine shows how long it has been running instead of ' +
@@ -47,6 +50,8 @@ export function MachineOverview() {
   const action = useAction();
   const { controller, controllerState, reloadLockController } = useApp();
   const [viewing, setViewing] = useState<MachineRow | null>(null);
+  const [testing, setTesting] = useState<MachineRow | null>(null);
+  const tester = can.testMachines(actor.role);
   const machines = useData(listMachines);
   const cycles = useData(listCycles);
   const topUps = useData(listTopUps);
@@ -105,7 +110,12 @@ export function MachineOverview() {
         {action.error && <Notice tone="danger">{action.error}</Notice>}
       </Section>
 
-      <Section title="Machines" description="Tap a machine to switch it off, choose its cycles, or change its coins and top-up prices.">
+      <Section
+        title="Machines"
+        description={`Tap a machine to switch it off, choose its cycles, or change its coins and top-up prices.${
+          tester ? ' Test sends its coins without an order, to check it starts.' : ''
+        }`}
+      >
         <Panel>
           {machines.length === 0 ? (
             <EmptyState icon="washing-machine" title="No machines yet" body="Machines are added by support." />
@@ -115,7 +125,12 @@ export function MachineOverview() {
                 key={machine.id}
                 title={machine.name}
                 subtitle={summary(machine)}
-                right={!machine.enabled ? <Badge label="Off" tone="warning" /> : undefined}
+                right={
+                  <Row>
+                    {!machine.enabled && <Badge label="Off" tone="warning" />}
+                    {tester && <Button label="Test" kind="quiet" onPress={() => setTesting(machine)} />}
+                  </Row>
+                }
                 onPress={() => setViewing(machine)}
                 last={index === machines.length - 1}
               />
@@ -133,6 +148,7 @@ export function MachineOverview() {
           onClose={() => setViewing(null)}
         />
       )}
+      {testing && <TestMachineDialog machine={testing} onClose={() => setTesting(null)} />}
     </>
   );
 }
