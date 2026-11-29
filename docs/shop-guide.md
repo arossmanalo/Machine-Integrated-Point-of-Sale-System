@@ -155,3 +155,10 @@ Tap a machine to:
 - for a dryer, tick which of its top-ups are offered and set each one's coins and price. An unticked top-up keeps its price for later.
 
 Then tap **Save changes**. Each coin count is 1 to 50. To add machines or change run times or cycles, contact support. The owner PIN is changed on the same screen.
+
+### Testing the machines
+
+At the bottom of the **Machines** tab, turn on **Testing mode**. It is off again at the next sign-in, so staff never see it.
+
+- **Test start** on a free machine sends its coins without an order. Nothing is charged, no countdown is set, and the machine log shows it as **Test start**. A washer with Multi-cycle asks which cycle; a dryer asks for **Start** or one of its top-ups.
+- **Create test order** makes a Pay later order for "Test customer" that takes no supplies, so you can try what staff do: tap a free machine, pick the test order and run it. Tap **Void test order** when you are done.

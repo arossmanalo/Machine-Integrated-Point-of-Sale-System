@@ -77,11 +77,12 @@ export default function Machines() {
   const report = useReportStart();
   const now = useNow();
   const developer = can.manageMachines(actor.role);
+  const tester = can.testMachines(actor.role);
   const seesEarnings = can.seeRevenue(actor.role);
-  // Off by default so the developer sees the same screen as staff. Tied to the user who turned it on,
+  // Off by default so the owner and developer see the same screen as staff. Tied to the user who turned it on,
   // so it is off again for the next login on this tablet.
   const [testingBy, setTestingBy] = useState<string | null>(null);
-  const testing = developer && testingBy === actor.id;
+  const testing = tester && testingBy === actor.id;
   const allTopUps = useData(listTopUps);
   const data = useData((c) => {
     const machines = listMachines(c);
@@ -299,7 +300,7 @@ export default function Machines() {
                                 icon="play-outline"
                                 onPress={() => void test(machine)}
                                 busy={action.busy}
-                                accessibilityHint="Developer only. Sends this machine's pulses without an order and logs it as a test."
+                                accessibilityHint="Sends this machine's coins without an order and logs it as a test."
                               />
                             )}
                           </Row>
@@ -314,14 +315,14 @@ export default function Machines() {
         })
       )}
       {action.error && <Notice tone="danger">{action.error}</Notice>}
-      {developer && data.machines.length > 0 && (
+      {tester && data.machines.length > 0 && (
         <Section title="Testing">
           <Toggle
             label="Testing mode"
             description={
               testing
-                ? "Test start sends a machine's pulses without an order and sets no timer. To try the staff flow instead, create a test order and start a machine with it. Test orders are Pay later and take no supplies; void them when you are done."
-                : 'Only the developer sees this. Turn it on to show Test start on each machine and to make test orders.'
+                ? "Test start sends a machine's coins without an order and sets no timer. To try the staff flow instead, create a test order and start a machine with it. Test orders are Pay later and take no supplies; void them when you are done."
+                : 'Only the owner sees this. Turn it on to show Test start on each machine and to make test orders.'
             }
             value={testing}
             onChange={(on) => setTestingBy(on ? actor.id : null)}
@@ -395,7 +396,9 @@ function TestMachineDialog({
   const report = useReportStart();
   const cycles = useCyclePicker()(machine);
   const topUps = useData(listTopUps).filter((topUp) => topUp.machineId === machine.id);
-  const plural = (count: number) => `${count} pulse${count === 1 ? '' : 's'}`;
+  // The owner knows pulses as coins; the developer sees the wiring word.
+  const unit = can.manageMachines(actor.role) ? 'pulse' : 'coin';
+  const plural = (count: number) => `${count} ${unit}${count === 1 ? '' : 's'}`;
   const options: { value: string; label: string; send: (c: ServiceContext) => Promise<StartResult> }[] =
     machine.type === 'DRYER'
       ? [
@@ -456,8 +459,7 @@ function TestMachineDialog({
         options={options.map((o) => ({ value: o.value, label: o.label }))}
       />
       <Text tone="muted">
-        Sends these pulses without an order and logs it as a test. Nothing is charged and no countdown is set, so you can
-        send the next test straight away.
+        {`Sends these ${unit}s without an order and logs it as a test. Nothing is charged and no countdown is set, so you can send the next test straight away.`}
       </Text>
       {action.error && <Notice tone="danger">{action.error}</Notice>}
     </Dialog>

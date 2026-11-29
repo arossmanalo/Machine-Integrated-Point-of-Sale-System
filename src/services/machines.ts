@@ -1105,10 +1105,13 @@ export async function overrideStart(
   return result;
 }
 
-/** Owner test start from the machine settings or the Machines tab, logged as TEST. */
+function requireTester(actor: Actor): void {
+  if (!can.testMachines(actor.role)) throw new UserFacingError('Only the owner can test the machines.');
+}
+
 /**
- * Owner only: sends a machine's pulses without an order and logs it as a test. With Multi-cycle
- * on, the owner picks which of a washer's cycles to test (its first one when none is given).
+ * Owner or developer: sends a machine's pulses without an order and logs it as a test. With
+ * Multi-cycle on, they pick which of a washer's cycles to test (its first one when none is given).
  */
 export async function testStart(
   ctx: ServiceContext,
@@ -1117,7 +1120,7 @@ export async function testStart(
   machineId: number,
   testCycleId: number | null = null,
 ): Promise<StartResult> {
-  requireDeveloper(actor);
+  requireTester(actor);
   const machine = requireMachine(ctx.db, machineId);
   const ready = isReady(controller);
   const cycle = chosenOrFirstCycle(ctx.db, machine, testCycleId);
@@ -1143,7 +1146,7 @@ export async function testStart(
 }
 
 /**
- * Owner only: sends a dryer's pulses for one top-up length without an order, charge or countdown,
+ * Owner or developer: sends a dryer's pulses for one top-up length without an order, charge or countdown,
  * to check the dryer adds the right time. Logged as a test with the length as its note.
  */
 export async function testTopUp(
@@ -1153,7 +1156,7 @@ export async function testTopUp(
   machineId: number,
   topUpId: number,
 ): Promise<StartResult> {
-  requireDeveloper(actor);
+  requireTester(actor);
   const machine = requireMachine(ctx.db, machineId);
   if (machine.type !== 'DRYER') throw new UserFacingError('Only dryers take top-ups.');
   // Tests may try a top-up that is not offered yet.

@@ -219,10 +219,10 @@ describe('status and void', () => {
 });
 
 describe('test orders', () => {
-  it('lets only the developer make one, with no money and no supplies taken', () => {
+  it('lets only the owner or developer make one, with no money and no supplies taken', () => {
     const { ctx, detergent } = setup();
-    expect(() => createTestOrder(ctx, testEmployee)).toThrow('support only');
-    expect(() => createTestOrder(ctx, testOwner)).toThrow('support only');
+    expect(() => createTestOrder(ctx, testEmployee)).toThrow('Only the owner');
+    expect(getOrderDetail(ctx, createTestOrder(ctx, testOwner).id)?.customerName).toBe('Test customer');
     const first = createTestOrder(ctx, testDeveloper);
     const detail = getOrderDetail(ctx, first.id);
     expect(detail).toMatchObject({ customerName: 'Test customer', paid: 0 });

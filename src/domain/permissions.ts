@@ -9,8 +9,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 /**
- * The developer can do everything the owner can, and is the only one who sets up and tests the
- * machines and sees how they are wired.
+ * The developer can do everything the owner can, and is the only one who sets up the machines and
+ * sees how they are wired.
  */
 export function hasOwnerRights(role: Role): boolean {
   return role === 'OWNER' || role === 'DEVELOPER';
@@ -36,8 +36,10 @@ export const can = {
   changeOwnerSettings: hasOwnerRights,
   /** The Manage › Machines screen: read-only for the owner. */
   viewMachineSettings: hasOwnerRights,
-  /** Adding and changing machines, cycles and the controller, and Testing mode. */
+  /** Adding and changing machines, cycles and the controller. */
   manageMachines: developerOnly,
+  /** Testing mode on the Machines tab: test starts, test top-ups and test orders. */
+  testMachines: hasOwnerRights,
   viewUnlockLog: hasOwnerRights,
   /** Today's alerts for machine runs without an order; the owner or developer marks them as checked. */
   seeMachineAlerts: isManager,

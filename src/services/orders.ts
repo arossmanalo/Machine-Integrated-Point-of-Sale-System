@@ -339,7 +339,7 @@ export const TEST_CUSTOMER_NAME = 'Test customer';
  * the real locks. It takes no supplies off stock and no money; void it afterwards.
  */
 export function createTestOrder(ctx: ServiceContext, actor: Actor): OrderRow {
-  if (!can.manageMachines(actor.role)) throw new UserFacingError('Test orders are for support only.');
+  if (!can.testMachines(actor.role)) throw new UserFacingError('Only the owner can make test orders.');
   const existing = ctx.db
     .select()
     .from(customers)

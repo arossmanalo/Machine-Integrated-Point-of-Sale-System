@@ -364,21 +364,30 @@ describe('machine settings', () => {
     expect(() => addMachine(ctx, developer, { ...machine('W', 'WASHER', 9), pulseOnMs: 10 })).toThrow('Pulse length');
     expect(addMachine(ctx, developer, machine('Dryer 7', 'DRYER', 11))).toBeGreaterThan(0);
     expect(() => addMachine(ctx, testEmployee, machine('X', 'WASHER', 9))).toThrow('support');
-    await expect(testStart(ctx, controller, testEmployee, washers[0])).rejects.toThrow('support');
+    await expect(testStart(ctx, controller, testEmployee, washers[0])).rejects.toThrow('Only the owner');
     await expect(testStart(ctx, controller, developer, washers[0])).resolves.toBe('acked');
     expect(log()[0].kind).toBe('TEST');
   });
 
-  it('shows the owner the machine setup but lets only the developer change or test it', async () => {
-    const { ctx, owner, controller, washers, dryers } = await setup();
+  it('shows the owner the machine setup but lets only the developer change it', async () => {
+    const { ctx, owner, controller, washers } = await setup();
     const denied = 'managed by support';
     expect(() => addMachine(ctx, owner, machine('Washer 9', 'WASHER', 9))).toThrow(denied);
     expect(() => updateMachine(ctx, owner, washers[0], machine('Washer 1', 'WASHER', 1))).toThrow(denied);
     expect(() => saveLockController(ctx, owner, { address: '192.168.1.50', key: 'a-long-enough-key' })).toThrow(denied);
     expect(() => addCycle(ctx, owner, { name: 'Quick', pulses: 1, minutes: 20 }, [washers[0]])).toThrow(denied);
-    await expect(testStart(ctx, controller, owner, washers[0])).rejects.toThrow(denied);
-    await expect(testTopUp(ctx, controller, owner, dryers[0], 5)).rejects.toThrow(denied);
     expect(controller.starts).toEqual([]);
+  });
+
+  it('lets the owner test a machine and a top-up, logged as tests', async () => {
+    const { ctx, owner, controller, washers, dryers, topUpId, log } = await setup();
+    await expect(testStart(ctx, controller, owner, washers[0])).resolves.toBe('acked');
+    await expect(testTopUp(ctx, controller, owner, dryers[0], topUpId(dryers[0], 10))).resolves.toBe('acked');
+    expect(controller.starts).toHaveLength(2);
+    expect(log().map((row) => [row.kind, row.orderId])).toEqual([
+      ['TEST', null],
+      ['TEST', null],
+    ]);
   });
 
   it('lets the owner switch machines and cycles off and set coins and top-up prices, and nothing else', async () => {
@@ -653,7 +662,7 @@ describe('dryer top-ups', () => {
   it('the developer can test each top-up on a dryer, even one not offered, with no order or charge', async () => {
     const { ctx, developer, controller, washers, dryers, topUpId, log, machineById } = await setup();
     await expect(testTopUp(ctx, controller, testEmployee, dryers[0], topUpId(dryers[0], 10))).rejects.toThrow(
-      'managed by support',
+      'Only the owner',
     );
     await expect(testTopUp(ctx, controller, developer, washers[0], topUpId(dryers[0], 10))).rejects.toThrow('Only dryers');
     await expect(testTopUp(ctx, controller, developer, dryers[0], topUpId(dryers[1], 10))).rejects.toThrow('not on Dryer 1');
