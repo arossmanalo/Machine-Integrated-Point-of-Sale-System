@@ -9,6 +9,7 @@ import {
   listOrderSummaries,
   quoteOrder,
   receivePayment,
+  setLoyaltyPromo,
   updateOrderStatus,
   voidOrder,
   type NewOrderInput,
@@ -97,6 +98,23 @@ describe('createOrder', () => {
     const promo = createOrder(ctx, testEmployee, order({ loads: 2 }));
     expect(promo.promoApplied).toBe(true);
     expect(promo.total).toBe(22000);
+    expect(getCustomer(ctx, customer.id)?.loyaltyLoads).toBe(1);
+  });
+
+  it('gives no free load while the owner has the promo off, but keeps counting loads', () => {
+    const { ctx, customer, order } = setup();
+    const admin = { id: 'U0003', username: 'ben', role: 'ADMIN' as const };
+    expect(() => setLoyaltyPromo(ctx, admin, false)).toThrow('Only the owner');
+    createOrder(ctx, testEmployee, order({ loads: 10, weightKg: 80 }));
+    setLoyaltyPromo(ctx, testOwner, false);
+    const paid = createOrder(ctx, testEmployee, order({ loads: 2 }));
+    expect(paid).toMatchObject({ promoApplied: false, total: 44000 });
+    expect(getCustomer(ctx, customer.id)?.loyaltyLoads).toBe(12);
+    voidOrder(ctx, testOwner, paid.id, 'Entered twice');
+    expect(getCustomer(ctx, customer.id)?.loyaltyLoads).toBe(10);
+
+    setLoyaltyPromo(ctx, testOwner, true);
+    expect(createOrder(ctx, testEmployee, order({ loads: 2 })).promoApplied).toBe(true);
     expect(getCustomer(ctx, customer.id)?.loyaltyLoads).toBe(1);
   });
 

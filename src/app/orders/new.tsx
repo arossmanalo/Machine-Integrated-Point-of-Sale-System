@@ -71,6 +71,7 @@ export default function NewOrder() {
   const addOnItems = useData((c) => listInventory(c).filter((item) => item.isAddOn));
   const selections = Object.entries(addOns).map(([itemId, quantity]) => ({ itemId, quantity }));
   const dryOnlyPrice = useData((c) => getSetting(c.db, 'dryOnlyPricePerLoad'));
+  const promoOn = useData((c) => getSetting(c.db, 'loyaltyPromo'));
   const topUpChoices = useData((c) => orderTopUpChoices(c.db));
   const topUpMinutes = Number(topUpChoice);
   const topUp =
@@ -144,7 +145,9 @@ export default function NewOrder() {
                   <Text variant="caption" tone={quote.promoApplied ? 'success' : 'muted'}>
                     {quote.promoApplied
                       ? '10+1 promo: one load is free on this order'
-                      : `${customer.loyaltyLoads} of ${LOADS_PER_FREE_LOAD} loads toward a free load`}
+                      : `${customer.loyaltyLoads} of ${LOADS_PER_FREE_LOAD} loads toward a free load${
+                          promoOn ? '' : ' (promo is off)'
+                        }`}
                   </Text>
                 }
                 right={<Button label="Change" kind="quiet" onPress={() => setCustomerId(null)} />}

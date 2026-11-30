@@ -127,6 +127,10 @@ Money is counted on the day it was paid. Orders and loads are counted on the day
 
 **Print report** prints it on the receipt printer. **Export PDF** makes an A4 PDF of the day (named like `daily-report-2026-11-21.pdf`) and opens the share menu, so you can save it to Drive or send it by Messenger or email. **Share as text** sends it as plain text.
 
+### 10+1 promo
+
+Every 10 paid wash, dry & fold loads earn the customer one free load, taken off their next order automatically. To pause it, turn off **10+1 promo** in **Manage › Shop settings › Promos**. While it is off, new orders get no free load, but loads still count, so customers keep their progress; the Customers tab and the new order screen say the promo is off. Turn it back on and a customer with 10 or more loads gets the free load on their next order.
+
 ### GCash QR code
 
 When a customer pays by GCash (on a new order or with **Receive payment**), the app shows the shop's GCash QR code for them to scan. To set it, open **Manage › Shop settings › GCash payments** and tap **Upload QR code**. Pick a screenshot of your GCash QR, drag the square over the code to crop it, and confirm. Only the owner can change it. The image is kept on this tablet and is not part of backups, so upload it again after restoring a backup on another tablet.

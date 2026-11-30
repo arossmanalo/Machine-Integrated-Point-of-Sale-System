@@ -39,7 +39,7 @@ import { UserFacingError, type Actor, type Db, type ServiceContext } from '@/db/
 
 import { createCustomer } from './customers';
 import { takeNextId } from './sequences';
-import { getSetting } from './settings';
+import { getSetting, setSetting } from './settings';
 import { orderTopUpChoices } from './topUps';
 
 const MAX_LOADS = 50;
@@ -130,6 +130,12 @@ function resolveAddOns(db: Db, selections: AddOnSelection[]): OrderQuote['addOnL
   });
 }
 
+/** Owner only: turns the 10+1 promo on or off for new orders. */
+export function setLoyaltyPromo(ctx: ServiceContext, actor: Actor, on: boolean): void {
+  if (!can.changeOwnerSettings(actor.role)) throw new UserFacingError('Only the owner can change the promo.');
+  setSetting(ctx.db, 'loyaltyPromo', on);
+}
+
 /** Works out the price the same way createOrder will, for showing in the form. */
 export function quoteOrder(
   ctx: ServiceContext,
@@ -140,8 +146,9 @@ export function quoteOrder(
   dryOnly = false,
 ): OrderQuote {
   const pricePerLoad = getSetting(ctx.db, dryOnly ? 'dryOnlyPricePerLoad' : 'pricePerLoad');
-  // The 10+1 promo is for wash, dry & fold loads only.
-  const promoApplied = !dryOnly && customer !== null && isPromoEligible(customer.loyaltyLoads);
+  // The 10+1 promo is for wash, dry & fold loads only, and only while the owner has it on.
+  const promoApplied =
+    !dryOnly && customer !== null && getSetting(ctx.db, 'loyaltyPromo') && isPromoEligible(customer.loyaltyLoads);
   const addOnLines = resolveAddOns(ctx.db, addOns);
   const topUp = resolveTopUp(ctx.db, loads, topUpSelection);
   const total = computeOrderTotal({

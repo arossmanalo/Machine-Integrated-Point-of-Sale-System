@@ -29,6 +29,11 @@ const settingSchemas = {
   requireReceiptScan: z.boolean(),
   /** When on, employees can enter expenses (today's only); they still cannot see or delete them. */
   employeesRecordExpenses: z.boolean(),
+  /**
+   * The 10+1 promo. Off: no free loads are given, but loads still count, so customers keep their
+   * progress and a voided order takes back exactly what it added.
+   */
+  loyaltyPromo: z.boolean(),
   /** Expense categories the shop added, shown after the built-in ones. */
   expenseCategories: z.array(z.string()),
   /** File in the app's document folder with the shop's GCash QR, shown when a customer pays by GCash. */
@@ -65,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   requireReceiptScan: true,
   employeesRecordExpenses: false,
   expenseCategories: [],
+  loyaltyPromo: true,
   gcashQrFile: null,
   shopTopUps: DEFAULT_TOP_UP_MINUTES.map((minutes) => ({ minutes, price: 0 })),
   multiCycle: false,

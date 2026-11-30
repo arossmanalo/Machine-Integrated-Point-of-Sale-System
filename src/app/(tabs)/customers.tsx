@@ -8,6 +8,7 @@ import { isPromoEligible, LOADS_PER_FREE_LOAD } from '@/domain/loyalty';
 import { formatPeso } from '@/domain/money';
 import { archiveCustomer, listCustomers, matchesCustomer } from '@/services/customers';
 import { listOrderSummaries } from '@/services/orders';
+import { getSetting } from '@/services/settings';
 import { useAction, useData } from '@/state/hooks';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/controls';
@@ -18,8 +19,8 @@ import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { colors, radius } from '@/ui/theme';
 
-function PromoProgress({ loads }: { loads: number }) {
-  const qualified = isPromoEligible(loads);
+function PromoProgress({ loads, promoOn }: { loads: number; promoOn: boolean }) {
+  const qualified = promoOn && isPromoEligible(loads);
   const share = Math.min(1, loads / LOADS_PER_FREE_LOAD);
   return (
     <Row>
@@ -27,7 +28,9 @@ function PromoProgress({ loads }: { loads: number }) {
         <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: qualified ? colors.success : colors.accent }]} />
       </View>
       <Text variant="caption" tone={qualified ? 'success' : 'muted'} numeric>
-        {qualified ? 'Free load on next order' : `${loads}/${LOADS_PER_FREE_LOAD} loads`}
+        {qualified
+          ? 'Free load on next order'
+          : `${loads}/${LOADS_PER_FREE_LOAD} loads${promoOn ? '' : ' · promo off'}`}
       </Text>
     </Row>
   );
@@ -38,6 +41,7 @@ export default function Customers() {
   const [editing, setEditing] = useState<CustomerRow | 'new' | null>(null);
   const [viewing, setViewing] = useState<CustomerRow | null>(null);
   const customers = useData(listCustomers);
+  const promoOn = useData((c) => getSetting(c.db, 'loyaltyPromo'));
   const filtered = customers.filter((c) => matchesCustomer(c, query));
 
   return (
@@ -60,7 +64,7 @@ export default function Customers() {
                 key={customer.id}
                 title={customer.name}
                 subtitle={[customer.id, customer.phone].filter(Boolean).join(' · ')}
-                meta={<PromoProgress loads={customer.loyaltyLoads} />}
+                meta={<PromoProgress loads={customer.loyaltyLoads} promoOn={promoOn} />}
                 onPress={() => setViewing(customer)}
                 last={index === filtered.length - 1}
               />
@@ -94,6 +98,7 @@ export default function Customers() {
 function CustomerSheet({ customer, onClose, onEdit }: { customer: CustomerRow; onClose: () => void; onEdit: () => void }) {
   const action = useAction();
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const promoOn = useData((c) => getSetting(c.db, 'loyaltyPromo'));
   const orders = useData((c) => listOrderSummaries(c).filter((s) => s.order.customerId === customer.id), [customer.id]);
   const owed = orders.filter((s) => s.order.voidedAt === null).reduce((sum, s) => sum + s.balance, 0);
 
@@ -123,7 +128,7 @@ function CustomerSheet({ customer, onClose, onEdit }: { customer: CustomerRow; o
     >
       <Text tone="muted">{[customer.id, customer.phone, customer.address].filter(Boolean).join(' · ')}</Text>
       {customer.notes ? <Text>{customer.notes}</Text> : null}
-      <PromoProgress loads={customer.loyaltyLoads} />
+      <PromoProgress loads={customer.loyaltyLoads} promoOn={promoOn} />
       {owed > 0 && <Notice tone="warning">{`Owes ${formatPeso(owed)} across unpaid orders.`}</Notice>}
       {confirmRemove && (
         <Notice tone="danger">They will be hidden from lists. Their past orders keep their name.</Notice>

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 
+import { LOADS_PER_FREE_LOAD } from '@/domain/loyalty';
 import { centavosToInput, formatPeso, parsePesoInput } from '@/domain/money';
 import { shopPriceFor, type ShopTopUpPrice } from '@/domain/machinePolicy';
 import { can } from '@/domain/permissions';
 import { BUILT_IN_STATUSES, normalizeStatus, statusLabel } from '@/domain/statuses';
 import type { PrinterInfo } from '@/printing/ReceiptPrinter';
 import { setEmployeesRecordExpenses } from '@/services/expenses';
+import { setLoyaltyPromo } from '@/services/orders';
 import { getAllSettings, setSetting } from '@/services/settings';
 import { saveShopTopUpPrices, topUpLengths } from '@/services/topUps';
 import { useActor, useApp } from '@/state/AppProvider';
@@ -40,6 +42,7 @@ export default function Settings() {
           description="For customers who only want their laundry dried (the Dry only box on a new order)."
           savedMessage="Dry-only price per load"
         />
+        <PromoSection on={settings.loyaltyPromo} />
         {can.changeOwnerSettings(actor.role) && <OrderTopUpSection current={settings.shopTopUps} />}
         <StatusSection custom={settings.customStatuses} hidden={settings.hiddenStatuses} />
         <ExpenseEntrySection allowed={settings.employeesRecordExpenses} />
@@ -62,6 +65,28 @@ function GcashSection() {
   return (
     <Section title="GCash payments">
       <GcashQrSetting />
+    </Section>
+  );
+}
+
+/** Owner only: the 10+1 promo on new orders. */
+function PromoSection({ on }: { on: boolean }) {
+  const actor = useActor();
+  const action = useAction();
+  if (!can.changeOwnerSettings(actor.role)) return null;
+  return (
+    <Section title="Promos">
+      <Toggle
+        label="10+1 promo"
+        description={
+          on
+            ? `Every ${LOADS_PER_FREE_LOAD} paid wash, dry & fold loads earn the customer one free load on their next order.`
+            : 'Off: new orders get no free load. Loads still count, so customers keep their progress for when it is back on.'
+        }
+        value={on}
+        onChange={(value) => void action.run((c) => setLoyaltyPromo(c, actor, value))}
+      />
+      {action.error && <Notice tone="danger">{action.error}</Notice>}
     </Section>
   );
 }
