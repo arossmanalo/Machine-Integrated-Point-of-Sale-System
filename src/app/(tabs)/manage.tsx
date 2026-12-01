@@ -22,6 +22,7 @@ const LINKS: Link[] = [
   { href: '/manage/settings', icon: 'tune-variant', title: 'Shop settings', subtitle: 'Price per load, statuses, receipt printer', allowed: can.changeSettings },
   { href: '/manage/machines', icon: 'washing-machine', title: 'Machines', subtitle: 'Machine list and owner PIN', allowed: can.viewMachineSettings },
   { href: '/manage/unlock-log', icon: 'history', title: 'Machine log', subtitle: 'Every machine start, override and wrong PIN', allowed: can.viewUnlockLog },
+  { href: '/manage/cloud', icon: 'cloud-upload-outline', title: 'Cloud upload', subtitle: 'Send the shop data to the cloud for the monitoring app', allowed: can.manageCloud },
   { href: '/manage/backup', icon: 'database-export-outline', title: 'Backup and import', subtitle: 'Save a copy of the data, restore, or bring in the old app', allowed: can.manageBackups },
 ];
 

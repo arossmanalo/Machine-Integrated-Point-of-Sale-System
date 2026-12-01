@@ -52,3 +52,33 @@ Leave the other terminals free: some of them switch on briefly while the board s
 **Pressing Start.** With real-time sync on, **Run machine**, an override or a **Test start** sends the coins and the app then tells staff to press Start on the machine (the coins only power it on). There is no countdown and no time limit: the machine shows **Press Start** until its running signal comes on, then counts up how long it has been running, and it is free once the signal goes off. If the machine will not be used after all, **Mark as done** ends the wait; the start still counts against the order. Top-ups wait until the dryer has been started.
 
 **Testing the machines.** The **Machines** tab looks the same for the owner and the developer as for staff until one of them turns on **Testing mode** at the bottom of the tab (`can.testMachines`; the owner sees coins where the developer sees pulses). Testing mode shows **Test start** on each free machine, which sends its pulses without an order, sets no countdown and is logged as a test, and **Create test order**. A test order is Pay later, takes no supplies, and lets you try the staff flow: tap a free machine, pick the test order and start it. Tap **Void test order** when you are done so it does not stay in the open jobs. With the LED prototype, the LED stays off and blinks once per pulse.
+
+## Cloud upload (Supabase)
+
+The counter tablet copies its data one way to a Supabase project, for the owner's monitoring app. Nothing is read back onto the tablet. Code: `src/services/cloudUpload.ts` (what is sent, and the upload), `src/cloud/SupabaseCloudClient.ts` (plain `fetch` to Supabase Auth and PostgREST, so no native package and it ships in an OTA update), `src/state/cloudUpload.tsx` (uploads every 30 s when something changed, and when the app comes to the front; 5 minutes' wait after a failure), screen `src/app/manage/cloud.tsx`.
+
+**How changes are found.** Triggers on every uploaded table (migration 0018) write the row's key into `cloud_outbox` on each insert, update and delete, with a growing `version`. An upload sends each marked row as it is now (or deletes it in the cloud when it is gone), table by table in chunks of 500, and clears a mark only if its version did not change while the request was out. The migration marked every existing row, so an existing install sends everything on its first upload. A restore marks everything too, so it replaces the cloud copy.
+
+**What is sent.** Only the columns listed in `CLOUD_TABLES`. Left out: `password_hash`, the developer's row, `qr_token` and `override_token` (they start machines), the legacy unread columns, and every setting in `LOCAL_ONLY_SETTINGS` (owner PIN hash, controller address and key, printer, GCash QR file, sign-ins). A new setting must be added to `CLOUD_SETTINGS` or `LOCAL_ONLY_SETTINGS`, or the tests fail. A new column is not sent until it is added to `CLOUD_TABLES` and `supabase/schema.sql` (a test checks the two agree); run the new `alter table` in Supabase before publishing the app that sends it.
+
+### Setting up the Supabase project
+
+1. Create a project at supabase.com (region Singapore is closest).
+2. **Authentication › Sign In / Providers**: switch off **Allow new users to sign up**. The anon key ships inside the app, so anyone could otherwise make an account.
+3. **Authentication › Users › Add user**: create the shop's cloud account (email and a long password, auto-confirmed). The owner signs the tablet in with it, and the monitoring app uses it too.
+4. **SQL editor**: run `supabase/schema.sql`, then let that account in:
+   ```sql
+   insert into public.cloud_members (user_id)
+   select id from auth.users where email = 'the-shop-account@example.com';
+   ```
+   Row Level Security lets only accounts in `cloud_members` read or write the tables.
+5. **Project Settings › API keys**: copy the project URL and the anon (or publishable) key into `.env` (git-ignored, never commit them):
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon or publishable key>
+   ```
+   Never use the service-role (secret) key in the app.
+6. Publish an update with `.env` loaded into the shell, as for the developer sign-in (bash: `set -a; . ./.env; set +a`), and check the export in `dist/` contains the project URL. Without both values the app shows "Cloud upload is not set up".
+7. On the tablet: **Manage › Cloud upload**, sign in with the shop account. The first upload sends everything.
+
+The monitoring app signs in with the same account (Supabase Auth, email and password) and reads these tables with the same anon key. Times are epoch milliseconds (show them in Asia/Manila), money is centavos, amount paid is the sum of `payments` for the order, and `settings.value` is JSON text.

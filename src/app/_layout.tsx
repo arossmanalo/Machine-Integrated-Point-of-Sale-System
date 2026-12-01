@@ -14,6 +14,7 @@ import migrations from '../../drizzle/migrations';
 import { appContext, appDb } from '@/db/client';
 import { bluetoothReceiptPrinter } from '@/printing/BluetoothReceiptPrinter';
 import { AppProvider } from '@/state/AppProvider';
+import { CloudUploadProvider } from '@/state/cloudUpload';
 import { StartWatchProvider } from '@/state/startWatch';
 import { ToastProvider } from '@/state/toast';
 import { Text } from '@/ui/Text';
@@ -45,16 +46,18 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <AppProvider ctx={appContext} printer={bluetoothReceiptPrinter}>
-        <ToastProvider>
-          <StartWatchProvider>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            />
-          </StartWatchProvider>
-        </ToastProvider>
+        <CloudUploadProvider>
+          <ToastProvider>
+            <StartWatchProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              />
+            </StartWatchProvider>
+          </ToastProvider>
+        </CloudUploadProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

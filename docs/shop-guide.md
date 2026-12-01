@@ -148,7 +148,21 @@ The **Expenses** tab of **Reports and expenses** lists every expense, newest fir
 
 ### Backups
 
-Everything lives only on this tablet. Go to **Manage › Backup and import › Save a backup** at least once a week and keep the file somewhere else (Google Drive, email to yourself).
+Everything lives on this tablet. Go to **Manage › Backup and import › Save a backup** at least once a week and keep the file somewhere else (Google Drive, email to yourself). The cloud upload below is a copy for the monitoring app, not a backup you can restore from, so keep saving backups.
+
+### Cloud upload
+
+The tablet can send a copy of the shop's data to the cloud, where your monitoring app reads it. Only the counter tablet uploads; nothing comes back from the cloud onto it.
+
+1. Open **Manage › Cloud upload** (owner only).
+2. Enter the shop's cloud account email and password and tap **Sign in to the cloud**. You do this once per tablet; the password is not saved on it.
+3. From then on the tablet uploads by itself: about every half minute after something changes, and when the app is opened. It needs internet; without it, changes wait on the tablet and go up once it is back.
+
+The screen shows the account, whether everything is **Up to date** or how many changes are waiting, and when the last upload finished. **Upload now** sends at once. If an upload fails, the screen says why, and the tablet tries again by itself after 5 minutes.
+
+What goes up: orders, payments, customers, expenses, stock, machines and their settings, the machine log, and shop settings such as prices and statuses. What stays on the tablet: passwords, the owner PIN, receipt QR codes, the machine controller key, the printer and the GCash QR image.
+
+Restoring a backup replaces the cloud copy too, at the next upload. If the cloud says the sign-in has expired, sign in again. **Sign out of the cloud** stops the uploads; the tablet keeps track of changes, so signing in again sends what was missed.
 
 ### Machines
 
