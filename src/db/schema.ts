@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /*
  * Money columns are integer centavos. Time columns are epoch milliseconds.
@@ -303,6 +303,22 @@ export const machineUnlocks = sqliteTable(
     checkedByName: text('checked_by_name'),
   },
   (t) => [index('unlocks_order').on(t.orderId), index('unlocks_at').on(t.at)],
+);
+
+/**
+ * Cloud upload: rows changed since they were last uploaded, filled by SQLite triggers on every
+ * uploaded table (migration 0018), so no service has to remember to mark its writes. `version`
+ * grows with each change, so an upload clears only entries that did not change while it ran.
+ */
+export const cloudOutbox = sqliteTable(
+  'cloud_outbox',
+  {
+    tableName: text('table_name').notNull(),
+    rowKey: text('row_key').notNull(),
+    version: integer('version').notNull(),
+  },
+  // The triggers read max(version) on every write; the index keeps that quick while a restore fills it.
+  (t) => [primaryKey({ columns: [t.tableName, t.rowKey] }), index('cloud_outbox_version').on(t.version)],
 );
 
 export type UserRow = typeof users.$inferSelect;

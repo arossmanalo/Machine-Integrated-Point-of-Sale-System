@@ -47,6 +47,10 @@ const settingSchemas = {
    * Price 0 means not offered on new orders. Replaced `orderTopUpPrices` in migration 0012.
    */
   shopTopUps: z.array(z.object({ minutes: z.number().int().positive(), price: z.number().int().nonnegative() })),
+  /** This tablet's cloud sign-in: the account's email and the token that renews it. */
+  cloudAccount: z.object({ email: z.string(), refreshToken: z.string() }).nullable(),
+  /** When this tablet last finished uploading every change to the cloud. */
+  cloudLastUploadAt: z.number().nullable(),
 };
 
 export type SettingKey = keyof typeof settingSchemas;
@@ -75,6 +79,8 @@ export const DEFAULT_SETTINGS: Settings = {
   shopTopUps: DEFAULT_TOP_UP_MINUTES.map((minutes) => ({ minutes, price: 0 })),
   multiCycle: false,
   realTimeSync: false,
+  cloudAccount: null,
+  cloudLastUploadAt: null,
 };
 
 function parseStored<K extends SettingKey>(key: K, raw: string | undefined): Settings[K] {
@@ -115,4 +121,4 @@ export function setSetting<K extends SettingKey>(db: Db, key: K, value: Settings
 }
 
 /** Settings that belong to this tablet session, not to the shop's data, so backups skip them. */
-export const DEVICE_ONLY_SETTINGS: readonly SettingKey[] = ['sessionUserId', 'pinLock'];
+export const DEVICE_ONLY_SETTINGS: readonly SettingKey[] = ['sessionUserId', 'pinLock', 'cloudAccount', 'cloudLastUploadAt'];

@@ -51,6 +51,8 @@ export const can = {
   issueOverrideReceipts: hasOwnerRights,
   // Backups hold the owner PIN hash and a restore replaces the unlock log.
   manageBackups: hasOwnerRights,
+  /** Signing this tablet in to the cloud and uploading now; the upload itself runs for everyone. */
+  manageCloud: hasOwnerRights,
 };
 
 interface Account {
