@@ -24,6 +24,8 @@ function readConfig(): SupabaseConfig | null {
 export const SUPABASE_CONFIG = readConfig();
 
 const REQUEST_TIMEOUT_MS = 20_000;
+/** Keys per delete request: 100 quoted ids stay around 2 KB of URL. */
+export const DELETE_CHUNK = 100;
 
 const tokenReply = z.object({
   access_token: z.string().min(1),
@@ -138,12 +140,14 @@ export class SupabaseCloudClient implements CloudClient {
   }
 
   async remove(accessToken: string, table: string, keyColumn: string, keys: readonly (string | number)[]): Promise<void> {
-    if (keys.length === 0) return;
-    const filter = encodeURIComponent(inList(keys));
-    const response = await this.request(`/rest/v1/${table}?${keyColumn}=${filter}`, {
-      method: 'DELETE',
-      headers: { ...this.headers(accessToken), Prefer: 'return=minimal' },
-    });
-    await this.check(response, table);
+    // The keys go in the URL, so a long list is sent in parts to stay under URL length limits.
+    for (let start = 0; start < keys.length; start += DELETE_CHUNK) {
+      const filter = encodeURIComponent(inList(keys.slice(start, start + DELETE_CHUNK)));
+      const response = await this.request(`/rest/v1/${table}?${keyColumn}=${filter}`, {
+        method: 'DELETE',
+        headers: { ...this.headers(accessToken), Prefer: 'return=minimal' },
+      });
+      await this.check(response, table);
+    }
   }
 }

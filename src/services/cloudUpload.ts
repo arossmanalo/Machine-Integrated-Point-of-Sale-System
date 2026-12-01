@@ -414,7 +414,11 @@ export async function uploadToCloud(
       }
     }
   } catch (error: unknown) {
-    if (error instanceof CloudError) throw new UserFacingError(error.message);
+    if (error instanceof CloudError) {
+      // A refused token is not tried again: the next upload renews it from the saved sign-in.
+      if (error.kind === 'auth') cache.session = null;
+      throw new UserFacingError(error.message);
+    }
     throw error;
   }
   // Changes made while this upload ran are still marked; the next upload sends them.

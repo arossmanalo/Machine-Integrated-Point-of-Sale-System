@@ -33,6 +33,7 @@ class FakeCloud implements CloudClient {
   readonly requests: string[] = [];
   refreshes = 0;
   failOn: string | null = null;
+  failKind: 'network' | 'auth' = 'network';
   refreshFails = false;
   onUpsert: ((table: string) => void) | null = null;
   private issued = 0;
@@ -66,7 +67,9 @@ class FakeCloud implements CloudClient {
   async upsert(accessToken: string, table: string, keyColumn: string, rows: readonly CloudRow[]): Promise<void> {
     if (rows.length === 0) return;
     this.requests.push(`upsert ${table}`);
-    if (this.failOn === table) throw new CloudError('network', 'The cloud could not be reached.');
+    if (this.failOn === table) {
+      throw new CloudError(this.failKind, this.failKind === 'auth' ? 'The cloud sign-in on this tablet has expired.' : 'The cloud could not be reached.');
+    }
     expect(accessToken).toBe(`access-${this.issued}`);
     for (const row of rows) this.table(table).set(String(row[keyColumn]), row);
     this.onUpsert?.(table);
@@ -234,6 +237,19 @@ describe('uploading to the cloud', () => {
     await expect(uploadToCloud(ctx, cloud, restarted)).rejects.toThrow('Sign in to the cloud again');
     expect(getSetting(ctx.db, 'cloudAccount')).toBeNull();
     expect(getCloudStatus(ctx.db, true).pending).toBe(1);
+  });
+
+  it('drops an access token the cloud refused and renews it on the next upload', async () => {
+    const { ctx, owner, cloud, cache } = await shopWithData();
+    await signInToCloud(ctx, owner, cloud, cache, 'shop@example.com', 'cloud-pass');
+    cloud.failOn = 'users';
+    cloud.failKind = 'auth';
+    await expect(uploadToCloud(ctx, cloud, cache)).rejects.toThrow('expired');
+    expect(cache.session).toBeNull();
+    cloud.failOn = null;
+    await uploadToCloud(ctx, cloud, cache);
+    expect(cloud.refreshes).toBe(1);
+    expect(getCloudStatus(ctx.db, true).pending).toBe(0);
   });
 
   it('signing out stops uploads but keeps the changes marked', async () => {
