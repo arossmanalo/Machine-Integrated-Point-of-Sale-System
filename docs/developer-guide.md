@@ -65,13 +65,25 @@ The counter tablet copies its data one way to a Supabase project, for the owner'
 
 1. Create a project at supabase.com (region Singapore is closest).
 2. **Authentication › Sign In / Providers**: switch off **Allow new users to sign up**. The anon key ships inside the app, so anyone could otherwise make an account.
-3. **Authentication › Users › Add user**: create the shop's cloud account (email and a long password, auto-confirmed). The owner signs the tablet in with it, and the monitoring app uses it too.
-4. **SQL editor**: run `supabase/schema.sql`, then let that account in:
+3. **Authentication › Users › Add user**: create two accounts (email and a long password, auto-confirmed): the tablet's account, and the owner's own account for the monitoring app.
+4. **SQL editor**: run `supabase/schema.sql`, then let both accounts in, the tablet as `uploader` (reads and writes) and the owner as `viewer` (reads only):
    ```sql
-   insert into public.cloud_members (user_id)
-   select id from auth.users where email = 'the-shop-account@example.com';
+   insert into public.cloud_members (user_id, role)
+   select id, 'uploader' from auth.users where email = 'the-tablet-account@example.com'
+   on conflict (user_id) do update set role = excluded.role;
+
+   insert into public.cloud_members (user_id, role)
+   select id, 'viewer' from auth.users where email = 'the-owner-account@example.com'
+   on conflict (user_id) do update set role = excluded.role;
    ```
-   Row Level Security lets only accounts in `cloud_members` read or write the tables.
+   Row Level Security lets accounts in `cloud_members` read the tables and only `uploader` accounts change them. A project set up before roles existed only needs `supabase/schema.sql` run again: the members already listed become uploaders, and the old read-write policy is dropped. To check that the owner cannot write, run this in the SQL editor with the owner's user id (Authentication › Users); it must fail with "new row violates row-level security policy":
+   ```sql
+   begin;
+   set local role authenticated;
+   set local request.jwt.claims = '{"sub":"<owner user id>","role":"authenticated"}';
+   insert into public.settings (key, value) values ('read-only-check', '1');
+   rollback;
+   ```
 5. **Project Settings › API keys**: copy the project URL and the anon (or publishable) key into `.env` (git-ignored, never commit them):
    ```
    EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
@@ -81,4 +93,4 @@ The counter tablet copies its data one way to a Supabase project, for the owner'
 6. Publish an update with `.env` loaded into the shell, as for the developer sign-in (bash: `set -a; . ./.env; set +a`), and check the export in `dist/` contains the project URL. Without both values the app shows "Cloud upload is not set up".
 7. On the tablet: **Manage › Cloud upload**, sign in with the shop account. The first upload sends everything.
 
-The monitoring app signs in with the same account (Supabase Auth, email and password) and reads these tables with the same anon key. Times are epoch milliseconds (show them in Asia/Manila), money is centavos, amount paid is the sum of `payments` for the order, and `settings.value` is JSON text.
+The monitoring app (separate repo: https://github.com/arossmanalo/pos-monitoring-app) signs in with the owner's `viewer` account (Supabase Auth, email and password) and reads these tables, and the `order_balances` view, with the same anon key. Times are epoch milliseconds (show them in Asia/Manila), money is centavos, amount paid is the sum of `payments` for the order, and `settings.value` is JSON text.

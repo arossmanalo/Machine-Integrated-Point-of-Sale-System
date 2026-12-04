@@ -9,12 +9,24 @@
 create table if not exists public.cloud_members (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
+-- 'uploader' is the counter tablet (reads and writes), 'viewer' the owner's monitoring app (reads
+-- only). Rows from before roles existed are the tablet, so the column arrives as 'uploader';
+-- accounts added later are read-only unless their role is given. Running this again changes no
+-- one's role.
+alter table public.cloud_members
+  add column if not exists role text not null default 'uploader' check (role in ('uploader', 'viewer'));
+alter table public.cloud_members alter column role set default 'viewer';
 
--- Whether the signed-in account may read and write the shop's data. Security definer so the
--- policies below can read cloud_members without being given access to it themselves.
+-- Whether the signed-in account may read the shop's data, and whether it may change it. Security
+-- definer so the policies below can read cloud_members without being given access to it themselves.
 create or replace function public.is_shop_member() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cloud_members where user_id = auth.uid());
+$$;
+
+create or replace function public.is_shop_uploader() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cloud_members where user_id = auth.uid() and role = 'uploader');
 $$;
 
 create table if not exists public.users (
@@ -177,8 +189,8 @@ create table if not exists public.machine_unlocks (
 );
 create index if not exists machine_unlocks_at on public.machine_unlocks (at);
 
--- Row Level Security: only accounts listed in cloud_members can read or write. The anon key in
--- the app is public, so without these policies anyone could read the shop's data.
+-- Row Level Security: accounts listed in cloud_members can read; only uploaders can write. The
+-- anon key in the apps is public, so without these policies anyone could read the shop's data.
 alter table public.cloud_members enable row level security;
 drop policy if exists "members see themselves" on public.cloud_members;
 create policy "members see themselves" on public.cloud_members
@@ -195,10 +207,30 @@ begin
     'settings', 'machines', 'machine_cycles', 'dryer_top_ups', 'machine_unlocks'
   ] loop
     execute format('alter table public.%I enable row level security', shop_table);
+    -- The policy from before roles let every member write; policies add up, so it must go.
     execute format('drop policy if exists "shop members" on public.%I', shop_table);
+    execute format('drop policy if exists "members read" on public.%I', shop_table);
     execute format(
-      'create policy "shop members" on public.%I for all to authenticated '
-      'using ((select public.is_shop_member())) with check ((select public.is_shop_member()))',
+      'create policy "members read" on public.%I for select to authenticated '
+      'using ((select public.is_shop_member()))',
+      shop_table
+    );
+    execute format('drop policy if exists "uploader inserts" on public.%I', shop_table);
+    execute format(
+      'create policy "uploader inserts" on public.%I for insert to authenticated '
+      'with check ((select public.is_shop_uploader()))',
+      shop_table
+    );
+    execute format('drop policy if exists "uploader updates" on public.%I', shop_table);
+    execute format(
+      'create policy "uploader updates" on public.%I for update to authenticated '
+      'using ((select public.is_shop_uploader())) with check ((select public.is_shop_uploader()))',
+      shop_table
+    );
+    execute format('drop policy if exists "uploader deletes" on public.%I', shop_table);
+    execute format(
+      'create policy "uploader deletes" on public.%I for delete to authenticated '
+      'using ((select public.is_shop_uploader()))',
       shop_table
     );
     execute format('revoke all on public.%I from anon', shop_table);
@@ -208,3 +240,27 @@ end $$;
 
 revoke all on function public.is_shop_member() from public, anon;
 grant execute on function public.is_shop_member() to authenticated;
+revoke all on function public.is_shop_uploader() from public, anon;
+grant execute on function public.is_shop_uploader() to authenticated;
+
+-- What each order still owes, for the monitoring app's unpaid list (PostgREST returns at most
+-- 1000 rows a request, so summing payments in the app would need every payment). Security
+-- invoker: the reader's own access to orders and payments applies.
+create or replace view public.order_balances with (security_invoker = true) as
+select
+  o.id,
+  o.customer_id,
+  o.placed_at,
+  o.service,
+  o.load_count,
+  o.status,
+  o.total,
+  o.voided_at,
+  coalesce(p.paid, 0)::bigint as paid,
+  greatest(o.total - coalesce(p.paid, 0), 0)::bigint as balance
+from public.orders o
+left join (
+  select order_id, sum(amount) as paid from public.payments group by order_id
+) p on p.order_id = o.id;
+revoke all on public.order_balances from anon;
+grant select on public.order_balances to authenticated;
