@@ -287,7 +287,7 @@ function StatusDialog({
   const action = useAction();
   return (
     <Dialog visible title="Change status" onClose={onClose} actions={<Button label="Cancel" kind="secondary" onPress={onClose} />}>
-      <Panel>
+      <Panel inset>
         {statuses.map((status, index) => (
           <ListRow
             key={status}

@@ -39,7 +39,7 @@ export default function Today() {
   const [recordingExpense, setRecordingExpense] = useState(false);
   const toast = useToast();
   const action = useAction();
-  const now = useNow(1000);
+  const now = useNow(15000);
   const { width } = useWindowDimensions();
   const wide = width >= WIDE_LAYOUT_MIN + 200;
   const data = useData((c) => {
@@ -185,7 +185,7 @@ export default function Today() {
               ) : (
                 <View style={styles.machineGrid}>
                   {shopMachines.map((machine) => (
-                    <MachineCard key={machine.id} machine={machine} now={now} />
+                    <MachineCard key={machine.id} machine={machine} />
                   ))}
                 </View>
               )}
@@ -320,7 +320,9 @@ export default function Today() {
 }
 
 /** A machine at a glance; the Machines screen is where it is started. */
-function MachineCard({ machine, now }: { machine: MachineRow; now: number }) {
+function MachineCard({ machine }: { machine: MachineRow }) {
+  // Its own one-second clock, so the countdown ticks without recomputing the whole screen.
+  const now = useNow(1000);
   const status = machineStatus(machine, now);
   return (
     <Pressable

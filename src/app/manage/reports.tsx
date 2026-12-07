@@ -197,7 +197,8 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
       (!q || e.name.toLowerCase().includes(q) || e.category.toLowerCase().includes(q)),
   );
   return (
-    <Section boxed
+    <Section
+      boxed
       title="Expenses"
       action={
         <Row wrap>
@@ -213,7 +214,7 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
         onChange={setCategoryFilter}
         options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]}
       />
-      <Panel>
+      <Panel inset>
         {filtered.length === 0 ? (
           <EmptyState
             icon="cash-minus"

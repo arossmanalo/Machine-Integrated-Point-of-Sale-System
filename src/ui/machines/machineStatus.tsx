@@ -73,7 +73,7 @@ export function MachineGlyph({ type, tone, size = 64 }: { type: string; tone: Ba
 export function TimeRing({ value, caption, size = 84 }: { value: string; caption: string; size?: number }) {
   return (
     <View style={[styles.ring, { width: size, height: size }]} accessibilityLabel={`${value} ${caption}`}>
-      <Text variant="bodyStrong" numeric>
+      <Text variant="bodyStrong" numeric fitOneLine style={styles.ringValue}>
         {value}
       </Text>
       <Text variant="caption" tone="muted">
@@ -92,4 +92,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ringValue: { maxWidth: '80%' },
 });

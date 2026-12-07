@@ -577,7 +577,7 @@ export function OrderPickerDialog({
               body="Take the order first with New order. For a rewash or a machine that did not start, use the owner override."
             />
           ) : (
-            <Panel>
+            <Panel inset>
               {candidates.slice(0, 12).map(({ summary, allowance, used }, index, list) => (
                 <ListRow
                   key={summary.order.id}

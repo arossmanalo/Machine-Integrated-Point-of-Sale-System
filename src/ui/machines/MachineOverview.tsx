@@ -269,7 +269,7 @@ function MachineDetails({
         value={enabled}
         onChange={setEnabled}
       />
-      <Panel>
+      <Panel inset>
         <ListRow
           title="Type"
           right={<Text>{MACHINE_TYPE_LABELS[machine.type]}</Text>}

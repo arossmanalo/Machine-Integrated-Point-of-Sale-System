@@ -85,13 +85,15 @@ export default function Backup() {
   return (
     <ManageScreen title="Backup and import" allowed={can.manageBackups}>
       <Screen>
-        <Section boxed
+        <Section
+          boxed
           title="Back up"
           description="Everything is stored only on this tablet. Save a backup at least once a week and keep it somewhere else."
         >
           <Button label="Save a backup" icon="database-export-outline" onPress={exportData} busy={action.busy} />
         </Section>
-        <Section boxed
+        <Section
+          boxed
           title="Restore or import"
           description="Pick a backup made by this app to replace all data, or an export from the old app to add its records."
         >

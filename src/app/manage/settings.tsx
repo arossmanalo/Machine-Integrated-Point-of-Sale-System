@@ -131,7 +131,8 @@ function OrderTopUpSection({ current }: { current: readonly ShopTopUpPrice[] }) 
   const invalid = prices.some((entry) => entry.price === null);
   const changed = prices.some((entry) => entry.price !== shopPriceFor(current, entry.minutes));
   return (
-    <Section boxed
+    <Section
+      boxed
       title="Dryer top-ups on new orders"
       description="Staff can add extra drying time when taking an order; it is added when the load starts in a dryer that offers the same length. Saving also gives every dryer's offered top-up of that length this price. Leave a length blank to not offer it on new orders."
     >
@@ -291,7 +292,8 @@ function PrinterSection({
   }
 
   return (
-    <Section boxed
+    <Section
+      boxed
       title="Receipts"
       description="Every new order prints its receipt when it is saved, on a Bluetooth thermal printer paired in Android settings."
     >
@@ -300,7 +302,7 @@ function PrinterSection({
         <Button label="Find paired printers" kind="secondary" icon="printer-search" onPress={findPrinters} busy={action.busy} />
       </Row>
       {printers && (
-        <Panel>
+        <Panel inset>
           {printers.length === 0 ? (
             <Text tone="muted" style={{ padding: space.lg }}>
               No paired printers. Pair the printer in Android Bluetooth settings first.

@@ -56,7 +56,8 @@ function SignIn() {
   }
 
   return (
-    <Section boxed
+    <Section
+      boxed
       title="Sign in to the cloud"
       description={`Sign this tablet in once with the shop's cloud account. From then on it uploads by itself, so the owner's monitoring app sees the latest data. ${WHAT_GOES}`}
     >
@@ -121,7 +122,8 @@ function SignedIn({ email, pending, lastUploadAt }: { email: string; pending: nu
           busy={cloud.uploading}
         />
       </Section>
-      <Section boxed
+      <Section
+        boxed
         title="Stop uploading"
         description="Signing out stops the uploads. The tablet keeps noting changes, so signing in again sends what was missed."
       >
