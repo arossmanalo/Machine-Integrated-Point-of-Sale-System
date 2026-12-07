@@ -21,6 +21,7 @@ import {
   readReceiptCode,
   removeMachine,
   applyRunningSignals,
+  rememberFoundController,
   saveLockController,
   saveOwnerMachineChanges,
   setMultiCycle,
@@ -490,6 +491,17 @@ describe('machine settings', () => {
     saveLockController(ctx, developer, good);
     expect(getSetting(ctx.db, 'lockControllerAddress')).toBe('192.168.1.50');
     expect(getSetting(ctx.db, 'lockControllerKey')).toBe('correct horse battery');
+
+    saveLockController(ctx, developer, { ...good, address: '  ' });
+    expect(getSetting(ctx.db, 'lockControllerAddress')).toBe('');
+  });
+
+  it('remembers where the controller was found, as an address like one typed in', async () => {
+    const { ctx } = await setup();
+    rememberFoundController(ctx, 'http://192.168.0.200');
+    expect(getSetting(ctx.db, 'lockControllerAddress')).toBe('192.168.0.200');
+    rememberFoundController(ctx, 'not a url!');
+    expect(getSetting(ctx.db, 'lockControllerAddress')).toBe('192.168.0.200');
   });
 });
 

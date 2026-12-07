@@ -274,10 +274,13 @@ export interface LockControllerInput {
   key: string;
 }
 
-/** Where the ESP32 is on the shop Wi-Fi and the passphrase that signs every start. */
+/**
+ * Where the ESP32 is on the shop Wi-Fi and the passphrase that signs every start. A blank address
+ * lets the app look for the controller at .200 on the usual shop networks.
+ */
 export function saveLockController(ctx: ServiceContext, actor: Actor, input: LockControllerInput): void {
   requireDeveloper(actor);
-  if (normalizeAddress(input.address) === null) {
+  if (input.address.trim() !== '' && normalizeAddress(input.address) === null) {
     throw new UserFacingError('Enter the address shown by the machine controller, such as 192.168.1.50.');
   }
   if (input.key.length < MIN_KEY_LENGTH) {
@@ -287,6 +290,16 @@ export function saveLockController(ctx: ServiceContext, actor: Actor, input: Loc
     setSetting(tx, 'lockControllerAddress', input.address.trim());
     setSetting(tx, 'lockControllerKey', input.key);
   });
+}
+
+/**
+ * The app found the controller somewhere other than the saved address (see findController), so
+ * the next start of the app goes straight there. Not a staff action: nobody is signed in to it.
+ */
+export function rememberFoundController(ctx: ServiceContext, baseUrl: string): void {
+  const address = normalizeAddress(baseUrl);
+  if (address === null) return;
+  setSetting(ctx.db, 'lockControllerAddress', address.replace(/^http:\/\//, ''));
 }
 
 function requireOwnerRights(actor: Actor): void {

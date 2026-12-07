@@ -16,7 +16,7 @@ import { normalizeAddress } from '@/machines/protocol';
 import { DEFAULT_TIMINGS, REAL_TIME_TIMINGS, WifiMachineController } from '@/machines/WifiMachineController';
 import type { ReceiptPrinter } from '@/printing/ReceiptPrinter';
 import { restoreSession } from '@/services/auth';
-import { applyRunningSignals } from '@/services/machines';
+import { applyRunningSignals, rememberFoundController } from '@/services/machines';
 import { getSetting } from '@/services/settings';
 
 interface AppState {
@@ -35,7 +35,11 @@ interface AppState {
 
 const AppContext = createContext<AppState | null>(null);
 
-function makeController(db: Db): MachineController {
+/** When the saved address stops answering, look for the controller at most once a minute. */
+const FIND_RETRY_MS = 60_000;
+const FIND_PROBE_TIMEOUT_MS = 2500;
+
+function makeController(db: Db, onFound: (baseUrl: string) => void): MachineController {
   if (getSetting(db, 'simulateMachines')) return new MockMachineController();
   return new WifiMachineController(
     {
@@ -44,6 +48,7 @@ function makeController(db: Db): MachineController {
     },
     undefined,
     getSetting(db, 'realTimeSync') ? REAL_TIME_TIMINGS : DEFAULT_TIMINGS,
+    { onFound, retryMs: FIND_RETRY_MS, probeTimeoutMs: FIND_PROBE_TIMEOUT_MS },
   );
 }
 
@@ -58,7 +63,15 @@ export function AppProvider({
 }) {
   const [user, setUser] = useState<Actor | null>(() => restoreSession(ctx));
   const [version, setVersion] = useState(0);
-  const [controller, setController] = useState<MachineController>(() => makeController(ctx.db));
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const rememberFound = useCallback(
+    (baseUrl: string) => {
+      rememberFoundController(ctx, baseUrl);
+      refresh();
+    },
+    [ctx, refresh],
+  );
+  const [controller, setController] = useState<MachineController>(() => makeController(ctx.db, rememberFound));
   const subscribe = useCallback(
     (onChange: () => void) => controller.onStateChange(onChange),
     [controller],
@@ -72,8 +85,6 @@ export function AppProvider({
     };
   }, [controller]);
 
-  const refresh = useCallback(() => setVersion((v) => v + 1), []);
-
   useEffect(
     () =>
       controller.onRunningSignals((signals) => {
@@ -82,7 +93,10 @@ export function AppProvider({
     [controller, ctx, refresh],
   );
 
-  const reloadLockController = useCallback(() => setController(makeController(ctx.db)), [ctx.db]);
+  const reloadLockController = useCallback(
+    () => setController(makeController(ctx.db, rememberFound)),
+    [ctx.db, rememberFound],
+  );
 
   const value = useMemo<AppState>(
     () => ({

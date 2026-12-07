@@ -132,6 +132,13 @@ function MachineSetup() {
   }));
   const [address, setAddress] = useState(saved.address);
   const [key, setKey] = useState(saved.key);
+  // The app saves the address itself when it finds the controller somewhere else; show that,
+  // so saving the key later does not write the old address back.
+  const [shownSaved, setShownSaved] = useState(saved.address);
+  if (saved.address !== shownSaved) {
+    setShownSaved(saved.address);
+    setAddress(saved.address);
+  }
   const changed = address.trim() !== saved.address || key !== saved.key;
   const addressError = address.trim() !== '' && normalizeAddress(address) === null;
 
@@ -168,10 +175,10 @@ function MachineSetup() {
           label="Address"
           value={address}
           onChangeText={setAddress}
-          placeholder="192.168.1.50"
+          placeholder="Found automatically"
           autoCapitalize="none"
           keyboardType="url"
-          hint="The machine controller shows it on the serial monitor when it starts. Reserve it in the router so it stays the same."
+          hint="Leave blank to let the app find it. The controller takes .200 on the shop's router (such as 192.168.1.200), and the app looks there on the usual shop networks whenever this address stops answering. Type it only for a router on another network, or when .200 was taken (the controller's serial monitor shows its address)."
           error={addressError ? 'Enter an address like 192.168.1.50.' : null}
         />
         <TextField

@@ -9,6 +9,7 @@ import type {
   StartResult,
   Unsubscribe,
 } from './MachineController';
+import { findController } from './discovery';
 import {
   challengeResponse,
   isValidChannel,
@@ -42,6 +43,16 @@ export interface WifiConfig {
   key: string;
 }
 
+/** Looks for the controller at .200 on the usual shop networks when the saved address does not answer. */
+export interface ControllerFinder {
+  /** Called with the base URL where the controller was found, so it can be saved. */
+  onFound: (baseUrl: string) => void;
+  /** At most one search per this long, since the health check can run every few seconds. */
+  retryMs: number;
+  /** Per address while searching, much shorter than a normal request. */
+  probeTimeoutMs: number;
+}
+
 export interface WifiTimings {
   requestTimeoutMs: number;
   /**
@@ -58,6 +69,7 @@ const DETAILS = {
   notConfigured: 'The machine connection is not set up yet. Contact support.',
   unreachable: 'Cannot reach the machine controller. Check that it has power and is on the shop Wi-Fi.',
   notOurs: 'The machine connection points at the wrong device. Contact support.',
+  finding: 'Looking for the machine controller on this Wi-Fi.',
   badKey: 'The machine connection settings do not match. Contact support.',
 };
 
@@ -109,12 +121,23 @@ export class WifiMachineController implements MachineController {
   private healthTimer: ReturnType<typeof setInterval> | null = null;
   /** Set when the ESP32 refused a signature; cleared by the next start it accepts. */
   private keyRejected = false;
+  /** Where the ESP32 is: the saved address, or where the finder last found it. */
+  private baseUrl: string | null;
+  private finding = false;
+  private lastFindAt = Number.NEGATIVE_INFINITY;
+  /** A start is on its way; the address must not change under it. */
+  private sending = false;
+  /** Bumped by disconnect(), so a search that ends afterwards is dropped. */
+  private generation = 0;
 
   constructor(
     private readonly config: WifiConfig,
     private readonly http: HttpClient = fetchHttp,
     private readonly timings: WifiTimings = DEFAULT_TIMINGS,
-  ) {}
+    private readonly finder: ControllerFinder | null = null,
+  ) {
+    this.baseUrl = config.baseUrl;
+  }
 
   state(): ControllerState {
     return this.current;
@@ -150,6 +173,7 @@ export class WifiMachineController implements MachineController {
   }
 
   async disconnect(): Promise<void> {
+    this.generation += 1;
     if (this.healthTimer !== null) clearInterval(this.healthTimer);
     this.healthTimer = null;
     this.setState({ status: 'disconnected', detail: null });
@@ -164,17 +188,13 @@ export class WifiMachineController implements MachineController {
   }
 
   private configured(): boolean {
-    return this.config.baseUrl !== null && this.config.key.length >= MIN_KEY_LENGTH;
-  }
-
-  private url(path: string): string {
-    return `${this.config.baseUrl}${path}`;
+    return (this.baseUrl !== null || this.finder !== null) && this.config.key.length >= MIN_KEY_LENGTH;
   }
 
   private startHealthChecks(): void {
     if (this.healthTimer !== null) return;
     this.healthTimer = setInterval(() => {
-      if (this.connecting === null && !this.checking) void this.checkStatus();
+      if (this.connecting === null && !this.checking && !this.finding) void this.checkStatus();
     }, this.timings.healthIntervalMs);
   }
 
@@ -183,11 +203,12 @@ export class WifiMachineController implements MachineController {
    * reply is unreadable. "Not ours" only when something answered with readable data that is not
    * the machine controller's.
    */
-  private async getChecked<T>(path: string, schema: z.ZodType<T>): Promise<CheckedReply<T>> {
+  private async getChecked<T>(base: string | null, path: string, schema: z.ZodType<T>): Promise<CheckedReply<T>> {
+    if (base === null) return { kind: 'unreachable' };
     for (let attempt = 0; attempt < 2; attempt += 1) {
       let reply: HttpReply;
       try {
-        reply = await this.http({ method: 'GET', url: this.url(path), timeoutMs: this.timings.requestTimeoutMs });
+        reply = await this.http({ method: 'GET', url: `${base}${path}`, timeoutMs: this.timings.requestTimeoutMs });
       } catch {
         // No answer this time; the loop tries once more before calling it unreachable.
         continue;
@@ -210,13 +231,15 @@ export class WifiMachineController implements MachineController {
   }
 
   private async readStatus(): Promise<ConnectResult> {
-    const reply = await this.getChecked('/status', statusResponse);
+    const reply = await this.getChecked(this.baseUrl, '/status', statusResponse);
     if (reply.kind === 'unreachable') {
       this.setState({ status: 'disconnected', detail: DETAILS.unreachable });
+      this.findInBackground();
       return 'unreachable';
     }
     if (reply.kind === 'not-ours') {
       this.setState({ status: 'error', detail: DETAILS.notOurs });
+      this.findInBackground();
       return 'failed';
     }
     this.setState(this.keyRejected ? { status: 'error', detail: DETAILS.badKey } : { status: 'ready', detail: null });
@@ -228,12 +251,51 @@ export class WifiMachineController implements MachineController {
     return 'connected';
   }
 
+  /**
+   * The saved address did not answer: look at .200 on the usual networks, in the background so a start
+   * never waits for it. Skipped while a start is on its way, so its replies all come from one
+   * address.
+   */
+  private findInBackground(): void {
+    const finder = this.finder;
+    // No health timer means disconnect() ran: this controller has been replaced.
+    if (finder === null || this.finding || this.sending || this.healthTimer === null) return;
+    if (Date.now() - this.lastFindAt < finder.retryMs) return;
+    this.finding = true;
+    this.lastFindAt = Date.now();
+    const generation = this.generation;
+    this.setState({ status: 'connecting', detail: DETAILS.finding });
+    void (async () => {
+      // findController never rejects: an address that fails just counts as "not there".
+      const found = await findController(this.http, this.baseUrl, finder.probeTimeoutMs);
+      this.finding = false;
+      if (generation !== this.generation || this.sending) return;
+      if (found === null) {
+        this.setState({ status: 'disconnected', detail: DETAILS.unreachable });
+        return;
+      }
+      if (found !== this.baseUrl) {
+        this.baseUrl = found;
+        finder.onFound(found);
+      }
+      await this.checkStatus();
+    })();
+  }
+
   private async send(channel: number, pulses: PulseSettings): Promise<StartResult> {
     if (!isValidChannel(channel) || pulsesProblem(pulses) !== null) return 'rejected';
     const usable = this.current.status === 'ready' || this.keyRejected;
-    if (!usable && (await this.connect()) !== 'connected') return 'not-connected';
+    if (!usable && (this.finding || (await this.connect()) !== 'connected')) return 'not-connected';
+    this.sending = true;
+    try {
+      return await this.sendTo(this.baseUrl, channel, pulses);
+    } finally {
+      this.sending = false;
+    }
+  }
 
-    const issued = await this.getChecked('/challenge', challengeResponse);
+  private async sendTo(base: string | null, channel: number, pulses: PulseSettings): Promise<StartResult> {
+    const issued = await this.getChecked(base, '/challenge', challengeResponse);
     if (issued.kind !== 'ok') {
       this.setState(
         issued.kind === 'not-ours'
@@ -250,12 +312,12 @@ export class WifiMachineController implements MachineController {
       `&challenge=${challenge}&signature=${signature}`;
     let reply: HttpReply;
     try {
-      reply = await this.http({ method: 'POST', url: this.url('/start'), body, timeoutMs: this.timings.requestTimeoutMs });
+      reply = await this.http({ method: 'POST', url: `${base}/start`, body, timeoutMs: this.timings.requestTimeoutMs });
     } catch {
-      return this.resolveLost(challenge);
+      return this.resolveLost(base, challenge);
     }
     const parsed = startResponse.safeParse(reply.json);
-    if (!parsed.success) return this.resolveLost(challenge);
+    if (!parsed.success) return this.resolveLost(base, challenge);
     if (parsed.data.ok) {
       if (parsed.data.channel !== channel) return 'rejected';
       this.keyRejected = false;
@@ -271,8 +333,8 @@ export class WifiMachineController implements MachineController {
   }
 
   /** The reply to a start was lost: ask the ESP32 whether it carried out this very start. */
-  private async resolveLost(challenge: string): Promise<StartResult> {
-    const status = await this.getChecked('/status', statusResponse);
+  private async resolveLost(base: string | null, challenge: string): Promise<StartResult> {
+    const status = await this.getChecked(base, '/status', statusResponse);
     if (status.kind !== 'ok') {
       this.setState({ status: 'disconnected', detail: DETAILS.unreachable });
       return 'timeout';
