@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -51,6 +50,7 @@ import { Text } from '../Text';
 import { TextField } from '../TextField';
 import { colors, MIN_TOUCH, radius, space } from '../theme';
 
+import { MachineGlyph } from './machineStatus';
 import { ReceiptScanner } from './ReceiptScanner';
 
 /**
@@ -124,9 +124,6 @@ export function MachineEarningsDialog({ machine, onClose }: { machine: MachineRo
 /** Dryers sit on top of washers in the shop, so the window shows them in that order. */
 const SHOP_ROWS: readonly MachineType[] = ['DRYER', 'WASHER'];
 
-function machineIcon(type: MachineType) {
-  return type === 'WASHER' ? 'washing-machine' : 'tumble-dryer';
-}
 
 /** The one question before pulses go out (after the receipt scan), so a stray tap cannot start the wrong machine. */
 /** With Multi-cycle on, a washer's cycle is picked here; null until staff pick one. */
@@ -161,7 +158,7 @@ function ConfirmStart({
   const minutes = base === null ? null : base + extra;
   return (
     <View style={styles.confirm}>
-      <MaterialCommunityIcons name={machineIcon(machine.type)} size={40} color={colors.accent} />
+      <MachineGlyph type={machine.type} tone="accent" size={56} />
       <Text variant="heading">{`Run ${machine.name} for ${orderId}?`}</Text>
       <Text>{customerName}</Text>
       {cycles.length > 0 && (
@@ -417,10 +414,10 @@ function MachineTile({
         pressed && { backgroundColor: colors.surfaceSunken },
       ]}
     >
-      <MaterialCommunityIcons
-        name={machineIcon(machine.type)}
-        size={28}
-        color={free ? colors.accent : colors.textMuted}
+      <MachineGlyph
+        type={machine.type}
+        tone={!machine.enabled ? 'neutral' : running ? 'warning' : mine ? 'danger' : free ? 'success' : 'neutral'}
+        size={44}
       />
       <Text variant="bodyStrong">{machine.name}</Text>
       <Text variant="caption" tone={running ? 'warning' : mine ? 'accent' : 'muted'}>
@@ -769,7 +766,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     gap: space.xs,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },

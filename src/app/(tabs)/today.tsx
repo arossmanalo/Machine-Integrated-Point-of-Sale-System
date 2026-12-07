@@ -145,7 +145,7 @@ export default function Today() {
         />
         <Stat
           icon="washing-machine"
-          tone="success"
+          tone={free > 0 ? 'success' : 'default'}
           label="Machines free"
           value={data.machineList.length === 0 ? '0' : `${free} of ${data.machineList.length}`}
           note={inUse > 0 ? `${inUse} in use` : undefined}
@@ -173,7 +173,7 @@ export default function Today() {
       </Row>
 
       <View style={wide ? styles.columns : styles.stack}>
-        <View style={wide ? styles.main : undefined}>
+        <View style={wide ? styles.main : styles.stack}>
           <Section
             title="Machines"
             icon="washing-machine"
@@ -234,7 +234,7 @@ export default function Today() {
           </Section>
         </View>
 
-        <View style={wide ? styles.side : undefined}>
+        <View style={wide ? styles.side : styles.stack}>
           <Section
             title="Active orders"
             icon="clipboard-list-outline"

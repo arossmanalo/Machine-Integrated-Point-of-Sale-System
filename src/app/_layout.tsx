@@ -84,7 +84,8 @@ function AppShell() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
-  content: { flex: 1 },
+  // Screen transitions slide inside this area, never over the sidebar.
+  content: { flex: 1, overflow: 'hidden' },
   center: {
     flex: 1,
     justifyContent: 'center',

@@ -290,7 +290,7 @@ export default function Machines() {
       )}
       {action.error && <Notice tone="danger">{action.error}</Notice>}
       {tester && data.machines.length > 0 && (
-        <Section title="Testing">
+        <Section boxed title="Testing">
           <Toggle
             label="Testing mode"
             description={
