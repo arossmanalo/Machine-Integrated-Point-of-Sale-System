@@ -1,5 +1,5 @@
 import { shopDayRange, shopMidnight } from '../dates';
-import { periodFigures, periodRange, sumFigures, yearFigures, type ReportData } from '../reports';
+import { periodFigures, periodRange, revenueByHour, sumFigures, yearFigures, type ReportData } from '../reports';
 
 const nov10 = shopMidnight(2026, 10, 10) + 3600000;
 const nov17 = shopMidnight(2026, 10, 17) + 3600000;
@@ -43,6 +43,16 @@ describe('periodFigures', () => {
     const month = sumFigures(yearFigures(data, 2026));
     expect(month.orders).toBe(2);
     expect(month.revenue).toBe(110000);
+  });
+});
+
+describe('revenueByHour', () => {
+  it('puts each payment of the day in its shop hour and leaves out voided orders', () => {
+    const hours = revenueByHour(data, shopDayRange(nov17));
+    expect(hours).toHaveLength(24);
+    // nov17 is 01:00 shop time.
+    expect(hours[1]).toBe(100000);
+    expect(hours.reduce((sum, amount) => sum + amount, 0)).toBe(100000);
   });
 });
 

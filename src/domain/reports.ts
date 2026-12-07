@@ -1,5 +1,13 @@
 import type { Centavos } from './money';
-import { addShopDays, inRange, shopMonthRange, startOfShopDay, startOfShopMonth, type TimeRange } from './dates';
+import {
+  addShopDays,
+  inRange,
+  shopHour,
+  shopMonthRange,
+  startOfShopDay,
+  startOfShopMonth,
+  type TimeRange,
+} from './dates';
 
 /*
  * Revenue is counted on the day each payment was received. Order and load counts are counted
@@ -71,6 +79,17 @@ export function periodFigures(data: ReportData, range: TimeRange): PeriodFigures
     .filter((expense) => inRange(expense.incurredAt, range))
     .reduce((sum, expense) => sum + expense.cost, 0);
   return { orders, loads, audited, revenue, revenueFromEarlierOrders, expenses, net: revenue - expenses };
+}
+
+/** Money received in each hour (0-23, shop time) of one day; voided orders' payments left out. */
+export function revenueByHour(data: Pick<ReportData, 'orders' | 'payments'>, day: TimeRange): Centavos[] {
+  const voided = new Set(data.orders.filter((order) => order.voided).map((order) => order.id));
+  const hours: Centavos[] = Array.from({ length: 24 }, () => 0);
+  for (const payment of data.payments) {
+    if (voided.has(payment.orderId) || !inRange(payment.receivedAt, day)) continue;
+    hours[shopHour(payment.receivedAt)] += payment.amount;
+  }
+  return hours;
 }
 
 export const REPORT_PERIODS = ['Today', 'Last 7 days', 'This month'] as const;

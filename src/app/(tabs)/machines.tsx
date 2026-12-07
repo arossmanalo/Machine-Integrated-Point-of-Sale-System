@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -38,25 +37,12 @@ import {
   useCyclePicker,
   useReportStart,
 } from '@/ui/machines/MachineDialogs';
+import { countdown, elapsed, MachineGlyph, machineStatus, TimeRing } from '@/ui/machines/machineStatus';
 import { Text } from '@/ui/Text';
-import { colors, MIN_TOUCH, radius, space } from '@/ui/theme';
+import { cardShadow, colors, MIN_TOUCH, radius, space } from '@/ui/theme';
 
 /** Same order as in the shop, where dryers are stacked on top of washers. */
 const SHOP_ROWS: readonly MachineType[] = ['DRYER', 'WASHER'];
-
-function minutesAndSeconds(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** "12:05" minutes and seconds left, rounded up so it never shows 0:00 while still running. */
-function countdown(endsAt: number, now: number): string {
-  return minutesAndSeconds(Math.max(0, Math.ceil((endsAt - now) / 1000)));
-}
-
-/** "12:05" minutes and seconds the machine has been running, by its running signal. */
-function elapsed(since: number, now: number): string {
-  return minutesAndSeconds(Math.max(0, Math.floor((now - since) / 1000)));
-}
 
 export default function Machines() {
   const actor = useActor();
@@ -167,10 +153,15 @@ export default function Machines() {
           const list = data.machines.filter((m) => m.type === type);
           if (list.length === 0) return null;
           return (
-            <Section key={type} title={`${MACHINE_TYPE_LABELS[type]}s`}>
+            <Section
+              key={type}
+              title={`${MACHINE_TYPE_LABELS[type]}s`}
+              icon={type === 'WASHER' ? 'washing-machine' : 'tumble-dryer'}
+            >
               <View style={styles.grid}>
                 {list.map((machine) => {
-                  const running = isRunning(machine, now);
+                  const status = machineStatus(machine, now);
+                  const running = status.running;
                   const waiting = machine.assignedOrderId;
                   const runOrder = machine.runOrderId;
                   const last = data.last.get(machine.id);
@@ -215,23 +206,14 @@ export default function Machines() {
                       ]}
                     >
                       <Row>
-                        <MaterialCommunityIcons
-                          name={type === 'WASHER' ? 'washing-machine' : 'tumble-dryer'}
-                          size={28}
-                          color={!machine.enabled ? colors.textMuted : running ? colors.warning : colors.accent}
-                        />
-                        <Text variant="bodyStrong" style={styles.name}>
+                        <Text variant="heading" style={styles.name} numberOfLines={1}>
                           {machine.name}
                         </Text>
-                        {machine.awaitingStartAt !== null ? (
-                          <Badge label="Press Start" tone="accent" />
-                        ) : running ? (
-                          <Badge label="In use" tone="warning" />
-                        ) : waiting !== null ? (
-                          <Badge label="Did not start" tone="danger" />
-                        ) : machine.enabled ? (
-                          <Badge label="Free" tone="success" />
-                        ) : null}
+                        <Badge label={status.label} tone={status.tone} />
+                      </Row>
+                      <Row style={styles.tileBody}>
+                        <MachineGlyph type={type} tone={status.tone} />
+                        {status.clock && <TimeRing value={status.clock.value} caption={status.clock.caption} />}
                       </Row>
                       {machine.awaitingStartAt !== null && (
                         <>
@@ -246,9 +228,6 @@ export default function Machines() {
                       )}
                       {running && machine.signalSince !== null && (
                         <>
-                          <Text variant="figure" numeric>
-                            {elapsed(machine.signalSince, now)}
-                          </Text>
                           <Text variant="caption" tone="muted">
                             {`${runOrder ? `${runOrder} · ${data.customers.get(runOrder) ?? ''} · ` : 'No order · '}running since ${formatShopTime(machine.signalSince)}`}
                           </Text>
@@ -257,9 +236,6 @@ export default function Machines() {
                       )}
                       {running && machine.signalSince === null && machine.runEndsAt !== null && (
                         <>
-                          <Text variant="figure" numeric>
-                            {countdown(machine.runEndsAt, now)}
-                          </Text>
                           <Text variant="caption" tone="muted">
                             {`${runOrder ? `${runOrder} · ${data.customers.get(runOrder) ?? ''} · ` : 'Override · '}done at ${formatShopTime(machine.runEndsAt)}`}
                           </Text>
@@ -439,20 +415,22 @@ function TopUpDialog({ machine, customerName, onClose }: { machine: MachineRow; 
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
   tile: {
     minHeight: MIN_TOUCH * 2.5,
     flexGrow: 1,
-    flexBasis: 220,
-    maxWidth: 320,
+    flexBasis: 240,
+    maxWidth: 340,
     padding: space.lg,
-    gap: space.xs,
+    gap: space.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    ...cardShadow,
   },
-  tileRunning: { borderColor: colors.warning, backgroundColor: colors.warningSoft },
+  tileBody: { justifyContent: 'space-between', minHeight: 84 },
+  tileRunning: { borderColor: colors.warningSoft },
   tileWaiting: { borderColor: colors.danger },
   off: { opacity: 0.55 },
   name: { flex: 1 },
