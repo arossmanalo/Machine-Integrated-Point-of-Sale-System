@@ -17,7 +17,7 @@ const ToastContext = createContext<(text: string, tone?: ToastTone) => void>(() 
 
 const SHOW_MS = 3500;
 const icons = { success: 'check-circle', danger: 'alert-circle', info: 'information' } as const;
-const iconColors = { success: '#7EE2AE', danger: '#FFB4AB', info: '#AFC8FF' } as const;
+const iconColors = { success: colors.toastSuccess, danger: colors.toastDanger, info: colors.toastInfo } as const;
 
 /** Short confirmations ("Payment recorded") that do not need a tap to dismiss. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       {message && (
-        <View pointerEvents="none" style={[styles.wrap, { bottom: insets.bottom + 88 }]}>
+        <View pointerEvents="none" style={[styles.wrap, { bottom: insets.bottom + space.xxl }]}>
           <View style={styles.toast} accessibilityLiveRegion="polite" accessibilityRole="alert">
             <MaterialCommunityIcons name={icons[message.tone]} size={20} color={iconColors[message.tone]} />
             <Text tone="onAccent" style={styles.text}>

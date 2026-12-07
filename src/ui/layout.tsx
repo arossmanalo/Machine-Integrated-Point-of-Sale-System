@@ -14,7 +14,7 @@ import {
 
 import type { IconName } from './Button';
 import { Text } from './Text';
-import { colors, MIN_TOUCH, radius, space } from './theme';
+import { cardShadow, colors, MIN_TOUCH, radius, space } from './theme';
 
 /** Scrollable page with a readable maximum width on wide tablets. */
 export function Screen({
@@ -48,11 +48,14 @@ export function Screen({
 /** Heading with optional action on the right, then content. Spacing, not boxes, groups things. */
 export function Section({
   title,
+  icon,
   action,
   children,
   description,
 }: {
   title: string;
+  /** A small icon before the title, in the accent colour. */
+  icon?: IconName;
   action?: ReactNode;
   description?: string;
   children: ReactNode;
@@ -61,7 +64,10 @@ export function Section({
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <View style={styles.flex}>
-          <Text variant="heading">{title}</Text>
+          <View style={styles.sectionTitle}>
+            {icon !== undefined && <MaterialCommunityIcons name={icon} size={22} color={colors.accent} />}
+            <Text variant="heading">{title}</Text>
+          </View>
           {description !== undefined && <Text tone="muted">{description}</Text>}
         </View>
         {action}
@@ -71,7 +77,7 @@ export function Section({
   );
 }
 
-/** A white sheet for lists and forms. Flat: a border, no shadow. */
+/** A white sheet for lists and forms, lifted off the canvas by a soft shadow. */
 export function Panel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.panel, style]}>{children}</View>;
 }
@@ -192,25 +198,43 @@ export function Notice({ tone, children, action }: { tone: NoticeTone; children:
   );
 }
 
-/** A label above a big number. */
+type StatTone = 'default' | 'success' | 'danger';
+
+const statIconColors: Record<StatTone | 'accent', { bg: string; fg: string }> = {
+  default: { bg: colors.accentSoft, fg: colors.accent },
+  accent: { bg: colors.accentSoft, fg: colors.accent },
+  success: { bg: colors.successSoft, fg: colors.success },
+  danger: { bg: colors.dangerSoft, fg: colors.danger },
+};
+
+/**
+ * A big number with its label. With an icon it is a tile of its own (a round icon beside the
+ * figure), for rows of figures on the page; without one it is plain, for use inside a panel or
+ * dialog.
+ */
 export function Stat({
   label,
   value,
   tone = 'default',
   note,
+  icon,
+  onPress,
 }: {
   label: string;
   value: string;
-  tone?: 'default' | 'success' | 'danger';
+  tone?: StatTone;
   note?: string;
+  icon?: IconName;
+  /** Makes the tile a button, such as a way into the screen the figure comes from. */
+  onPress?: () => void;
 }) {
-  return (
-    <View style={styles.stat}>
+  const figure = (
+    <View style={styles.flex}>
+      <Text variant="figure" tone={tone} numeric numberOfLines={1}>
+        {value}
+      </Text>
       <Text variant="label" tone="muted">
         {label}
-      </Text>
-      <Text variant="figure" tone={tone} numeric>
-        {value}
       </Text>
       {note !== undefined && (
         <Text variant="caption" tone="muted">
@@ -218,6 +242,44 @@ export function Stat({
         </Text>
       )}
     </View>
+  );
+  if (icon === undefined) {
+    return (
+      <View style={styles.stat}>
+        <Text variant="label" tone="muted">
+          {label}
+        </Text>
+        <Text variant="figure" tone={tone} numeric>
+          {value}
+        </Text>
+        {note !== undefined && (
+          <Text variant="caption" tone="muted">
+            {note}
+          </Text>
+        )}
+      </View>
+    );
+  }
+  const look = statIconColors[tone];
+  const body = (
+    <>
+      <View style={[styles.statIcon, { backgroundColor: look.bg }]}>
+        <MaterialCommunityIcons name={icon} size={28} color={look.fg} />
+      </View>
+      {figure}
+      {onPress && <MaterialCommunityIcons name="chevron-right" size={24} color={colors.textMuted} />}
+    </>
+  );
+  if (!onPress) return <View style={styles.statTile}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.statTile, pressed && { backgroundColor: colors.surfaceSunken }]}
+    >
+      {body}
+    </Pressable>
   );
 }
 
@@ -228,16 +290,17 @@ export function Divider() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { padding: space.lg, paddingBottom: space.xxl * 2 },
+  screenContent: { padding: space.xl, paddingBottom: space.xxl * 2 },
   column: { width: '100%', gap: space.xl },
   section: { gap: space.md },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   panel: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    // Android draws the elevation shadow outside the clip, so rows can still be clipped to the corners.
     overflow: 'hidden',
+    ...cardShadow,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   wrap: { flexWrap: 'wrap' },
@@ -273,4 +336,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   stat: { gap: space.xs, minWidth: 150, flexGrow: 1 },
+  statTile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    flexGrow: 1,
+    flexBasis: 220,
+    minHeight: 96,
+    padding: space.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    ...cardShadow,
+  },
+  statIcon: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch,
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
-import { colors, elevation, MIN_TOUCH, radius, space } from './theme';
+import { colors, elevation, fonts, MIN_TOUCH, radius, space } from './theme';
 
 /** One choice from a short list, shown as a row of options. */
 export function Choice<T extends string>({
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.xs,
   },
-  choiceSelected: { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSoft },
+  choiceSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   checkbox: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH, paddingRight: space.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
@@ -287,11 +287,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepValue: { minWidth: 36, textAlign: 'center' },
-  badge: { alignSelf: 'flex-start', borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 2 },
-  badgeText: { fontFamily: 'IBMPlexSans_500Medium' },
+  badge: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3 },
+  badgeText: { fontFamily: fonts.medium },
   scrim: {
     flex: 1,
-    backgroundColor: 'rgba(11, 18, 32, 0.45)',
+    backgroundColor: colors.scrim,
   },
   dialogArea: { flex: 1, justifyContent: 'center' },
   dialog: {
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: space.xl,
     paddingRight: space.sm,
-    paddingTop: space.md,
+    paddingTop: space.lg,
   },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   dialogBody: { paddingHorizontal: space.xl, paddingVertical: space.md, gap: space.lg },

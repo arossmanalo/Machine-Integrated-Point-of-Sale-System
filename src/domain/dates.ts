@@ -112,6 +112,18 @@ export function formatShopTime(ms: number): string {
   return `${hour12}:${pad2(d.getUTCMinutes())} ${suffix}`;
 }
 
+/** 0-23, the hour on the shop's clock. */
+export function shopHour(ms: number): number {
+  return shiftedDate(ms).getUTCHours();
+}
+
+const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/** "Tue, Nov 17, 2026" */
+export function formatShopWeekdayDate(ms: number): string {
+  return `${SHORT_WEEKDAYS[shiftedDate(ms).getUTCDay()]}, ${formatShopDate(ms)}`;
+}
+
 /** "Nov 17, 2026 · 2:05 PM" */
 export function formatShopDateTime(ms: number): string {
   return `${formatShopDate(ms)} · ${formatShopTime(ms)}`;

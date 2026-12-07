@@ -5,20 +5,22 @@ import {
   useFonts,
 } from '@expo-google-fonts/ibm-plex-sans';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { appContext, appDb } from '@/db/client';
 import { bluetoothReceiptPrinter } from '@/printing/BluetoothReceiptPrinter';
-import { AppProvider } from '@/state/AppProvider';
+import { AppProvider, useApp } from '@/state/AppProvider';
 import { CloudUploadProvider } from '@/state/cloudUpload';
 import { StartWatchProvider } from '@/state/startWatch';
 import { ToastProvider } from '@/state/toast';
+import { Sidebar } from '@/ui/shell/Sidebar';
+import { TopBar } from '@/ui/shell/TopBar';
 import { Text } from '@/ui/Text';
-import { colors, space } from '@/ui/theme';
+import { colors, space, WIDE_LAYOUT_MIN } from '@/ui/theme';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -49,12 +51,7 @@ export default function RootLayout() {
         <CloudUploadProvider>
           <ToastProvider>
             <StartWatchProvider>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              />
+              <AppShell />
             </StartWatchProvider>
           </ToastProvider>
         </CloudUploadProvider>
@@ -63,7 +60,31 @@ export default function RootLayout() {
   );
 }
 
+/** The sidebar beside every signed-in screen; sign-in and first-run setup stand alone. */
+function AppShell() {
+  const { user } = useApp();
+  const path = usePathname();
+  const { width } = useWindowDimensions();
+  const withSidebar = user !== null && path !== '/login' && path !== '/setup';
+  return (
+    <View style={styles.shell}>
+      {withSidebar && <Sidebar compact={width < WIDE_LAYOUT_MIN} />}
+      <View style={styles.content}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            header: ({ options, back }) => <TopBar title={options.title ?? ''} canGoBack={back !== undefined} />,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  shell: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
+  content: { flex: 1 },
   center: {
     flex: 1,
     justifyContent: 'center',

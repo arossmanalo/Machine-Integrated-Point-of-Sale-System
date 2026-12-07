@@ -1,7 +1,9 @@
 import {
   formatReceiptDateTime,
   formatShopDateTime,
+  formatShopWeekdayDate,
   shopDayRange,
+  shopHour,
   shopMonthRange,
   startOfShopDay,
   toShopDate,
@@ -39,6 +41,10 @@ describe('shop dates use Philippine time regardless of device zone', () => {
   it('formats times', () => {
     expect(formatShopDateTime(lateEvening)).toBe('Nov 17, 2026 · 11:30 PM');
     expect(formatReceiptDateTime(afterMidnight)).toBe('11/18/2026 00:30');
+    expect(formatShopWeekdayDate(lateEvening)).toBe('Tue, Nov 17, 2026');
+    expect(formatShopWeekdayDate(afterMidnight)).toBe('Wed, Nov 18, 2026');
+    expect(shopHour(lateEvening)).toBe(23);
+    expect(shopHour(afterMidnight)).toBe(0);
   });
 });
 
