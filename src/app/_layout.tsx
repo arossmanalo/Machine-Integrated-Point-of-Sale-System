@@ -8,6 +8,7 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
@@ -76,10 +77,24 @@ function AppShell() {
             header: ({ options, back }) => <TopBar title={options.title ?? ''} canGoBack={back !== undefined} />,
             contentStyle: { backgroundColor: colors.background },
           }}
+          screenLayout={({ route, children }) => <SignedInOnly route={route.name}>{children}</SignedInOnly>}
         />
       </View>
     </View>
   );
+}
+
+/** Routes that work without a signed-in user; `(tabs)` redirects to the login itself. */
+const OPEN_ROUTES = new Set(['index', 'login', 'setup', '(tabs)']);
+
+/**
+ * A page that is leaving the stack (during a sign-out or a restore) still renders once more, and
+ * the signed-in pages need a user, so it renders nothing instead of failing.
+ */
+function SignedInOnly({ route, children }: { route: string; children: ReactElement }) {
+  const { user } = useApp();
+  if (user === null && !OPEN_ROUTES.has(route)) return null;
+  return children;
 }
 
 const styles = StyleSheet.create({
