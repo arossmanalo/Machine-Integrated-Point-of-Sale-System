@@ -155,8 +155,8 @@ function YearTable({ data, now }: { data: ReportData; now: number }) {
         <Stepper label="year" value={year} min={2020} max={toShopDate(now).year} onChange={setYear} />
       </Row>
       <Panel>
-        <ScrollView horizontal>
-          <View>
+        <ScrollView horizontal contentContainerStyle={styles.tableScroll}>
+          <View style={styles.table}>
             {[columns, ...rows].map((row, r) => (
               <View key={r} style={[styles.tableRow, r === 0 && styles.tableHead, r === rows.length && styles.tableTotal]}>
                 {row.map((cell, c) => (
@@ -267,10 +267,12 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
 }
 
 const styles = StyleSheet.create({
+  tableScroll: { flexGrow: 1 },
+  table: { flexGrow: 1 },
   tableRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   tableHead: { backgroundColor: colors.surfaceSunken },
   tableTotal: { backgroundColor: colors.accentSoft },
   cell: { paddingVertical: space.sm, paddingHorizontal: space.md },
   firstCell: { width: 130 },
-  numberCell: { width: 130, textAlign: 'right' },
+  numberCell: { flex: 1, minWidth: 130, textAlign: 'right' },
 });
