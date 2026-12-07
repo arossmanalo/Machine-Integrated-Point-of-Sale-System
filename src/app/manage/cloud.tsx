@@ -111,7 +111,7 @@ function SignedIn({ email, pending, lastUploadAt }: { email: string; pending: nu
         </Panel>
         {cloud.lastError && (
           <Notice tone="danger">
-            {cloud.lastError} Changes are kept on the tablet and sent on the next upload.
+            {`${cloud.lastError} Changes are kept on the tablet and sent on the next upload.`}
           </Notice>
         )}
         <Button
