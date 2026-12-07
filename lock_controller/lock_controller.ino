@@ -30,11 +30,12 @@
 //
 // Setup: copy config.example.h to config.h, fill it in, then upload.
 // The address to enter in the app is printed on the serial monitor (115200 baud) at start.
-// Set STATIC_IP in config.h so that address never changes.
+// With STATIC_HOST in config.h it always ends in that number on whatever router the shop has.
 
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_random.h>
+#include <ping/ping_sock.h>
 #include <HMACBuilder.h>
 #include <SHA2Builder.h>
 
@@ -106,6 +107,12 @@ uint32_t rgbShown = 0xFFFFFFFF;                     // colour on the RGB LED, so
 char challenge[33] = "";                            // empty = no challenge outstanding
 unsigned long challengeIssuedAt = 0;
 char lastAccepted[33] = "";                         // the challenge of the last start carried out
+#ifdef STATIC_HOST
+volatile bool routerAddressReady = false;           // set by the Wi-Fi event, handled in loop()
+bool fixedAddressTried = false;                     // once per start, so a taken address is not retried
+volatile bool pingAnswered = false;
+volatile bool pingDone = false;
+#endif
 
 void setup() {
   Serial.begin(115200);
@@ -123,6 +130,9 @@ void setup() {
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) {
     Serial.print("READY ");
     Serial.println(WiFi.localIP());
+#ifdef STATIC_HOST
+    if (!fixedAddressTried) routerAddressReady = true;
+#endif
   }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
   // Why the Wi-Fi dropped or never joined, e.g. 201 = network not found, 15 or 204 = wrong password.
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
@@ -130,15 +140,6 @@ void setup() {
     Serial.println(info.wifi_sta_disconnected.reason);
   }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.mode(WIFI_STA);
-#ifdef STATIC_IP
-  // A fixed address, so the one saved in the app stays right after the router restarts.
-  IPAddress ip, gateway, subnet;
-  if (ip.fromString(STATIC_IP) && gateway.fromString(STATIC_GATEWAY) && subnet.fromString(STATIC_SUBNET)) {
-    WiFi.config(ip, gateway, subnet, gateway);
-  } else {
-    Serial.println("ERR bad STATIC_IP, STATIC_GATEWAY or STATIC_SUBNET in config.h; using the router's address");
-  }
-#endif
   // Power saving makes the radio nap between beacons, so requests from the tablet were
   // sometimes answered late or dropped. The board runs from a charger, so stay awake.
   WiFi.setSleep(false);
@@ -154,6 +155,13 @@ void setup() {
 }
 
 void loop() {
+#ifdef STATIC_HOST
+  if (routerAddressReady) {
+    routerAddressReady = false;
+    fixedAddressTried = true;
+    moveToFixedAddress();
+  }
+#endif
   server.handleClient();
 
   // Non-blocking, so several machines can receive their pulses at the same time.
@@ -181,6 +189,59 @@ void loop() {
   showLink(now);
   if (Serial.available() > 0) printState();
 }
+
+#ifdef STATIC_HOST
+// The board joins with the router's address, then moves to the same network ending in
+// STATIC_HOST, so the address saved in the app is the same after every restart. Moving between
+// shops needs a new upload (the Wi-Fi name is in config.h), and each start learns the network
+// again. If something already answers at that address, it keeps the router's one.
+void moveToFixedAddress() {
+  IPAddress given = WiFi.localIP();
+  if (given[3] == STATIC_HOST) return;
+  IPAddress mask = WiFi.subnetMask();
+  IPAddress fixed(given[0], given[1], given[2], STATIC_HOST);
+  if ((fixed[3] & mask[3]) != (given[3] & mask[3])) {
+    Serial.print("ERR .");
+    Serial.print(STATIC_HOST);
+    Serial.println(" is outside this network; keeping the router's address");
+    return;
+  }
+  if (addressAnswers(fixed)) {
+    Serial.print("ERR ");
+    Serial.print(fixed);
+    Serial.println(" is taken by another device; keeping the router's address");
+    return;
+  }
+  WiFi.config(fixed, WiFi.gatewayIP(), mask, WiFi.dnsIP());
+}
+
+// Pings the address twice. A device that ignores pings looks free, so pick a number the
+// router does not hand out when the shop's router allows it.
+bool addressAnswers(IPAddress address) {
+  esp_ping_config_t config = ESP_PING_DEFAULT_CONFIG();
+  config.target_addr.type = IPADDR_TYPE_V4;
+  config.target_addr.u_addr.ip4.addr = (uint32_t)address;
+  config.count = 2;
+  config.interval_ms = 300;
+  config.timeout_ms = 700;
+  esp_ping_callbacks_t callbacks = {};
+  callbacks.on_ping_success = [](esp_ping_handle_t, void*) { pingAnswered = true; };
+  callbacks.on_ping_end = [](esp_ping_handle_t, void*) { pingDone = true; };
+  pingAnswered = false;
+  pingDone = false;
+  esp_ping_handle_t ping;
+  if (esp_ping_new_session(&config, &callbacks, &ping) != ESP_OK) {
+    Serial.println("ERR could not check the address; keeping the router's address");
+    return true;
+  }
+  esp_ping_start(ping);
+  unsigned long started = millis();
+  while (!pingDone && millis() - started < 3000) delay(20);
+  esp_ping_stop(ping);
+  esp_ping_delete_session(ping);
+  return pingAnswered;
+}
+#endif
 
 // Any character sent over serial prints the Wi-Fi state and every output's level, to check a
 // board that does not appear on the network.

@@ -8,9 +8,8 @@
 // Manage > Machines > Key. Anyone who knows it can start machines, so keep it private.
 #define LOCK_KEY "change-this-lock-key"
 
-// Optional fixed address, so the address saved in the app never changes. Pick one no other
-// device uses, ideally outside the router's DHCP range. Remove these three lines to let the
-// router choose (then reserve the address in the router instead).
-#define STATIC_IP "192.168.1.200"
-#define STATIC_GATEWAY "192.168.1.1"
-#define STATIC_SUBNET "255.255.255.0"
+// The last number of the board's address. On any router it takes the router's network with
+// this ending (192.168.0.200, 192.168.1.200, ...), so in each shop the app's address is that
+// network plus .200. If another device already answers there, it keeps the address the router
+// gave and prints an ERR line on serial. Remove this line to always use the router's address.
+#define STATIC_HOST 200
