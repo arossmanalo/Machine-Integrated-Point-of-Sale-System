@@ -14,11 +14,16 @@ import {
 
 import { useApp } from './AppProvider';
 
-/** How often the tablet looks for changes to upload. Looking is a local query; nothing is sent when nothing changed. */
+/**
+ * How often the tablet looks for changes to upload, besides right after each change. Looking is a
+ * local query; nothing is sent when nothing changed.
+ */
 const CHECK_EVERY_MS = 30_000;
 const FIRST_CHECK_AFTER_MS = 5_000;
+/** After a change, wait this long so a burst of writes (an order with its items) goes in one upload. */
+const AFTER_CHANGE_MS = 2_000;
 /** After a failed automatic upload, wait this long before trying again by itself. */
-const RETRY_AFTER_MS = 5 * 60_000;
+const RETRY_AFTER_MS = 60_000;
 
 interface CloudUploadState {
   /** False when this app version was built without the cloud address and key. */
@@ -36,11 +41,12 @@ const CloudUploadContext = createContext<CloudUploadState | null>(null);
 const client: CloudClient | null = SUPABASE_CONFIG ? new SupabaseCloudClient(SUPABASE_CONFIG) : null;
 
 /**
- * Uploads the tablet's changes to the cloud by itself while it is signed in: every 30 seconds
- * when something changed, and when the app comes back to the front. One upload at a time.
+ * Uploads the tablet's changes to the cloud by itself while it is signed in: a couple of seconds
+ * after each change, every 30 seconds as a fallback, and when the app comes back to the front.
+ * One upload at a time.
  */
 export function CloudUploadProvider({ children }: { children: ReactNode }) {
-  const { ctx, refresh } = useApp();
+  const { ctx, refresh, version } = useApp();
   const cache = useRef<CloudSessionCache>({ session: null });
   const running = useRef(false);
   const retryAt = useRef(0);
@@ -87,6 +93,13 @@ export function CloudUploadProvider({ children }: { children: ReactNode }) {
       subscription.remove();
     };
   }, [upload]);
+
+  // Every write in the app bumps `version`, so the change reaches the cloud within seconds.
+  useEffect(() => {
+    if (!client || version === 0) return;
+    const soon = setTimeout(() => void upload(true), AFTER_CHANGE_MS);
+    return () => clearTimeout(soon);
+  }, [version, upload]);
 
   const uploadNow = useCallback(() => upload(false), [upload]);
 

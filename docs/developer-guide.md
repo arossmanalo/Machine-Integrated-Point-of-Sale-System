@@ -55,7 +55,7 @@ Leave the other terminals free: some of them switch on briefly while the board s
 
 ## Cloud upload (Supabase)
 
-The counter tablet copies its data one way to a Supabase project, for the owner's monitoring app. Nothing is read back onto the tablet. Code: `src/services/cloudUpload.ts` (what is sent, and the upload), `src/cloud/SupabaseCloudClient.ts` (plain `fetch` to Supabase Auth and PostgREST, so no native package and it ships in an OTA update), `src/state/cloudUpload.tsx` (uploads every 30 s when something changed, and when the app comes to the front; 5 minutes' wait after a failure), screen `src/app/manage/cloud.tsx`.
+The counter tablet copies its data one way to a Supabase project, for the owner's monitoring app. Nothing is read back onto the tablet. Code: `src/services/cloudUpload.ts` (what is sent, and the upload), `src/cloud/SupabaseCloudClient.ts` (plain `fetch` to Supabase Auth and PostgREST, so no native package and it ships in an OTA update), `src/state/cloudUpload.tsx` (uploads about 2 s after each change (every write bumps `version`), every 30 s as a fallback, and when the app comes to the front; 1 minute's wait after a failure), screen `src/app/manage/cloud.tsx`.
 
 **How changes are found.** Triggers on every uploaded table (migration 0018) write the row's key into `cloud_outbox` on each insert, update and delete, with a growing `version`. An upload sends each marked row as it is now (or deletes it in the cloud when it is gone), table by table in chunks of 500, and clears a mark only if its version did not change while the request was out. The migration marked every existing row, so an existing install sends everything on its first upload. A restore marks everything too, so it replaces the cloud copy.
 

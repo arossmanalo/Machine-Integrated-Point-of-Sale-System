@@ -98,7 +98,7 @@ function SignedIn({ email, pending, lastUploadAt }: { email: string; pending: nu
     <>
       <Section
         title="Cloud upload"
-        description={`This tablet uploads its changes by itself every half minute while it has internet. ${WHAT_GOES}`}
+        description={`This tablet uploads its changes by itself a few seconds after each one while it has internet. ${WHAT_GOES}`}
       >
         <Panel>
           <ListRow title="Signed in as" subtitle={email} />

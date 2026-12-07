@@ -156,9 +156,9 @@ The tablet can send a copy of the shop's data to the cloud, where your monitorin
 
 1. Open **Manage › Cloud upload** (owner only).
 2. Enter the shop's cloud account email and password and tap **Sign in to the cloud**. You do this once per tablet; the password is not saved on it.
-3. From then on the tablet uploads by itself: about every half minute after something changes, and when the app is opened. It needs internet; without it, changes wait on the tablet and go up once it is back.
+3. From then on the tablet uploads by itself: a few seconds after something changes, and when the app is opened. It needs internet; without it, changes wait on the tablet and go up once it is back.
 
-The screen shows the account, whether everything is **Up to date** or how many changes are waiting, and when the last upload finished. **Upload now** sends at once. If an upload fails, the screen says why, and the tablet tries again by itself after 5 minutes.
+The screen shows the account, whether everything is **Up to date** or how many changes are waiting, and when the last upload finished. **Upload now** sends at once. If an upload fails, the screen says why, and the tablet tries again by itself after a minute.
 
 What goes up: orders, payments, customers, expenses, stock, machines and their settings, the machine log, and shop settings such as prices and statuses. What stays on the tablet: passwords, the owner PIN, receipt QR codes, the machine controller key, the printer and the GCash QR image.
 
