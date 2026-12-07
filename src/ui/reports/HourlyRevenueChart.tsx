@@ -22,8 +22,14 @@ export function HourlyRevenueChart({ hours, currentHour }: { hours: readonly Cen
   const last = Math.max(LAST_HOUR, ...paidHours);
   const shown = Array.from({ length: last - first + 1 }, (_, i) => first + i);
   const most = Math.max(...hours, 1);
+  const busiest = hours.indexOf(Math.max(...hours));
   return (
     <View style={styles.chart}>
+      {paidHours.length > 0 && (
+        <Text variant="caption" tone="muted">
+          Busiest hour: {hourLabel(busiest)}, {formatPeso(hours[busiest] ?? 0)}
+        </Text>
+      )}
       <View style={styles.bars}>
         {shown.map((hour) => {
           const amount = hours[hour] ?? 0;
