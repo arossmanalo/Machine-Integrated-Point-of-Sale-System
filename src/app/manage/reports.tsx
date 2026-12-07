@@ -103,22 +103,23 @@ function Summary({ data, now }: { data: ReportData; now: number }) {
       <Choice value={period} onChange={setPeriod} options={REPORT_PERIODS.map((p) => ({ value: p, label: p }))} />
       <Section title={label}>
         <Row wrap>
-          <Stat label="Orders" value={String(f.orders)} note={`${f.loads} loads · ${f.audited} audited`} />
+          <Stat icon="receipt-text-outline" label="Orders" value={String(f.orders)} note={`${f.loads} loads · ${f.audited} audited`} />
           <Stat
+            icon="cash-multiple"
             label="Money received"
             value={formatPeso(f.revenue)}
             tone="success"
             note={f.revenueFromEarlierOrders > 0 ? `${formatPeso(f.revenueFromEarlierOrders)} paid for orders placed earlier` : undefined}
           />
-          <Stat label="Expenses" value={formatPeso(f.expenses)} tone="danger" />
-          <Stat label="Net" value={formatPeso(f.net)} tone={f.net >= 0 ? 'success' : 'danger'} />
+          <Stat icon="cash-minus" label="Expenses" value={formatPeso(f.expenses)} tone="danger" />
+          <Stat icon="scale-balance" label="Net" value={formatPeso(f.net)} tone={f.net >= 0 ? 'success' : 'danger'} />
         </Row>
       </Section>
       <Section title="All time">
         <Row wrap>
-          <Stat label="Money received" value={formatPeso(allTime.revenue)} />
-          <Stat label="Expenses" value={formatPeso(allTime.expenses)} />
-          <Stat label="Net" value={formatPeso(allTime.net)} tone={allTime.net >= 0 ? 'success' : 'danger'} />
+          <Stat icon="cash-multiple" label="Money received" value={formatPeso(allTime.revenue)} />
+          <Stat icon="cash-minus" label="Expenses" value={formatPeso(allTime.expenses)} />
+          <Stat icon="scale-balance" label="Net" value={formatPeso(allTime.net)} tone={allTime.net >= 0 ? 'success' : 'danger'} />
         </Row>
       </Section>
       <Button
@@ -196,7 +197,7 @@ function Expenses({ rows }: { rows: ReturnType<typeof listExpenses> }) {
       (!q || e.name.toLowerCase().includes(q) || e.category.toLowerCase().includes(q)),
   );
   return (
-    <Section
+    <Section boxed
       title="Expenses"
       action={
         <Row wrap>

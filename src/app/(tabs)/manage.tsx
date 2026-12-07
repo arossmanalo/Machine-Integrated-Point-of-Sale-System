@@ -1,4 +1,3 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, type Href } from 'expo-router';
 
 import { can, type Role } from '@/domain/permissions';
@@ -6,7 +5,6 @@ import { useActor } from '@/state/AppProvider';
 import { AppUpdatesSection } from '@/ui/AppUpdates';
 import type { IconName } from '@/ui/Button';
 import { ListRow, Panel, Screen, Section } from '@/ui/layout';
-import { colors } from '@/ui/theme';
 
 interface Link {
   href: Href;
@@ -32,14 +30,14 @@ export default function Manage() {
   return (
     <Screen>
       {links.length > 0 && (
-        <Section title="Manage the shop">
+        <Section title="Manage the shop" icon="store-cog-outline">
           <Panel>
             {links.map((link, index) => (
               <ListRow
                 key={link.title}
+                icon={link.icon}
                 title={link.title}
                 subtitle={link.subtitle}
-                right={<MaterialCommunityIcons name={link.icon} size={24} color={colors.textMuted} />}
                 onPress={() => router.push(link.href)}
                 last={index === links.length - 1}
               />

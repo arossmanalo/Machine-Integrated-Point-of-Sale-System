@@ -80,14 +80,14 @@ export function MachineOverview() {
 
   return (
     <>
-      <Section title="Connection">
+      <Section boxed title="Connection">
         <Row wrap>
           <Text style={styles.flex}>{STATUS_LABELS[controllerState.status]}</Text>
           <Button label="Check connection" kind="secondary" icon="wifi" onPress={() => void controller.connect()} />
         </Row>
       </Section>
 
-      <Section title="Settings">
+      <Section boxed title="Settings">
         <Toggle
           label="Scan receipt to run a machine"
           value={settings.receiptScan}

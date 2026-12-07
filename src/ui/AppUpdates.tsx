@@ -40,7 +40,7 @@ export function AppUpdatesSection() {
   }
 
   return (
-    <Section title="About this app">
+    <Section boxed title="About this app">
       <Text tone="muted">{describeRunning()}</Text>
       {Updates.isEnabled && (
         <Button

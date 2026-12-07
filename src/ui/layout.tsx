@@ -52,8 +52,11 @@ export function Section({
   action,
   children,
   description,
+  boxed = false,
 }: {
   title: string;
+  /** Puts the contents in a padded panel: for fields, switches and buttons rather than a list. */
+  boxed?: boolean;
   /** A small icon before the title, in the accent colour. */
   icon?: IconName;
   action?: ReactNode;
@@ -72,14 +75,26 @@ export function Section({
         </View>
         {action}
       </View>
-      {children}
+      {boxed ? <Panel padded>{children}</Panel> : children}
     </View>
   );
 }
 
 /** A white sheet for lists and forms, lifted off the canvas by a soft shadow. */
-export function Panel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.panel, style]}>{children}</View>;
+export function Panel({
+  children,
+  style,
+  padded = false,
+  inset = false,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** For a form or a group of fields rather than a list of rows. */
+  padded?: boolean;
+  /** For a list inside a padded panel: a border instead of a second shadow. */
+  inset?: boolean;
+}) {
+  return <View style={[styles.panel, padded && styles.panelPadded, inset && styles.panelInset, style]}>{children}</View>;
 }
 
 export function Row({
@@ -96,6 +111,7 @@ export function Row({
 
 /** A tappable line in a list. */
 export function ListRow({
+  icon,
   title,
   subtitle,
   meta,
@@ -106,6 +122,8 @@ export function ListRow({
   accessibilityLabel,
   tone,
 }: {
+  /** A tinted icon at the start of the row, for lists of places to go. */
+  icon?: IconName;
   title: ReactNode;
   subtitle?: ReactNode;
   meta?: ReactNode;
@@ -123,6 +141,11 @@ export function ListRow({
 }) {
   const body = (
     <>
+      {icon !== undefined && (
+        <View style={styles.rowIcon}>
+          <MaterialCommunityIcons name={icon} size={24} color={colors.accent} />
+        </View>
+      )}
       <View style={styles.flex}>
         {typeof title === 'string' ? <Text variant="bodyStrong">{title}</Text> : title}
         {typeof subtitle === 'string' ? <Text tone="muted">{subtitle}</Text> : subtitle}
@@ -230,7 +253,7 @@ export function Stat({
 }) {
   const figure = (
     <View style={styles.flex}>
-      <Text variant="figure" tone={tone} numeric numberOfLines={1}>
+      <Text variant="figure" tone={tone} numeric fitOneLine>
         {value}
       </Text>
       <Text variant="label" tone="muted">
@@ -302,6 +325,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...cardShadow,
   },
+  panelPadded: { padding: space.xl, gap: space.lg },
+  panelInset: { borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, elevation: 0, shadowOpacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   wrap: { flexWrap: 'wrap' },
   listRow: {
@@ -323,6 +348,14 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   listRowOuter: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.lg },
+  rowIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   listRowDanger: { backgroundColor: colors.dangerSoft, borderLeftWidth: 4, borderLeftColor: colors.danger },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   dividerLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
@@ -337,6 +370,7 @@ const styles = StyleSheet.create({
   },
   stat: { gap: space.xs, minWidth: 150, flexGrow: 1 },
   statTile: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.lg,

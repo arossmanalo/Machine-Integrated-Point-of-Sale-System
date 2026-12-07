@@ -63,7 +63,7 @@ function GcashSection() {
   const actor = useActor();
   if (!can.changeOwnerSettings(actor.role)) return null;
   return (
-    <Section title="GCash payments">
+    <Section boxed title="GCash payments">
       <GcashQrSetting />
     </Section>
   );
@@ -75,7 +75,7 @@ function PromoSection({ on }: { on: boolean }) {
   const action = useAction();
   if (!can.changeOwnerSettings(actor.role)) return null;
   return (
-    <Section title="Promos">
+    <Section boxed title="Promos">
       <Toggle
         label="10+1 promo"
         description={
@@ -97,7 +97,7 @@ function ExpenseEntrySection({ allowed }: { allowed: boolean }) {
   const action = useAction();
   if (!can.changeOwnerSettings(actor.role)) return null;
   return (
-    <Section title="Expenses">
+    <Section boxed title="Expenses">
       <Toggle
         label="Employees can record expenses"
         description={
@@ -131,7 +131,7 @@ function OrderTopUpSection({ current }: { current: readonly ShopTopUpPrice[] }) 
   const invalid = prices.some((entry) => entry.price === null);
   const changed = prices.some((entry) => entry.price !== shopPriceFor(current, entry.minutes));
   return (
-    <Section
+    <Section boxed
       title="Dryer top-ups on new orders"
       description="Staff can add extra drying time when taking an order; it is added when the load starts in a dryer that offers the same length. Saving also gives every dryer's offered top-up of that length this price. Leave a length blank to not offer it on new orders."
     >
@@ -188,7 +188,7 @@ function PriceSection({
   const [text, setText] = useState(centavosToInput(current));
   const price = parsePesoInput(text);
   return (
-    <Section title={title} description={description}>
+    <Section boxed title={title} description={description}>
       <Row wrap style={{ alignItems: 'flex-end' }}>
         <TextField
           label="Price"
@@ -291,7 +291,7 @@ function PrinterSection({
   }
 
   return (
-    <Section
+    <Section boxed
       title="Receipts"
       description="Every new order prints its receipt when it is saved, on a Bluetooth thermal printer paired in Android settings."
     >

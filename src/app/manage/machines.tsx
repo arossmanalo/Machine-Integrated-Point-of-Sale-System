@@ -102,7 +102,7 @@ export default function MachineSettings() {
     <ManageScreen title="Machines" allowed={can.viewMachineSettings}>
       <Screen>
         {can.manageMachines(actor.role) ? <MachineSetup /> : <MachineOverview />}
-        <Section title="Owner PIN" description="Needed for every override. Change it if anyone else may have seen it.">
+        <Section boxed title="Owner PIN" description="Needed for every override. Change it if anyone else may have seen it.">
           <Button label="Change owner PIN" kind="secondary" icon="shield-key-outline" onPress={() => setChangingPin(true)} />
         </Section>
       </Screen>
@@ -157,7 +157,7 @@ function MachineSetup() {
 
   return (
     <>
-      <Section title="Machine controller">
+      <Section boxed title="Machine controller">
         <Row wrap>
           <Text style={{ flex: 1 }}>
             {`${STATUS_LABELS[controllerState.status]}${controllerState.detail ? `. ${controllerState.detail}` : ''}`}

@@ -34,7 +34,8 @@ export default function Stock() {
     <Screen>
       {lowCount > 0 && <Notice tone="warning">{`${lowCount} item${lowCount === 1 ? ' is' : 's are'} low on stock.`}</Notice>}
       <Section
-        title="Stock"
+        title="Supplies"
+        icon="package-variant-closed"
         action={manager ? <Button label="Add item" icon="plus" onPress={() => setEditing('new')} /> : undefined}
       >
         <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Item name" />

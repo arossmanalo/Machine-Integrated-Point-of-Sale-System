@@ -69,46 +69,52 @@ export default function Orders() {
 
   return (
     <Screen>
-      <Section title="Find orders" action={filtersActive ? <Button label="Clear filters" kind="quiet" onPress={clearFilters} /> : undefined}>
-        <TextField
-          label="Search"
-          value={query}
-          onChangeText={(text) => {
-            setQuery(text);
-            setShown(PAGE);
-          }}
-          placeholder="Customer name or order number"
-          autoCapitalize="none"
-          returnKeyType="search"
-        />
-        <Choice
-          label="Placed"
-          value={dates}
-          onChange={setDates}
-          options={[
-            { value: 'all', label: 'Any time' },
-            { value: 'Today', label: 'Today' },
-            { value: 'Last 7 days', label: 'Last 7 days' },
-            { value: 'This month', label: 'This month' },
-          ]}
-        />
-        <Choice
-          label="Payment"
-          value={payment}
-          onChange={setPayment}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'unpaid', label: 'Unpaid' },
-            { value: 'paid', label: 'Paid' },
-            { value: 'voided', label: 'Voided' },
-          ]}
-        />
-        <Choice
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={[{ value: 'ALL', label: 'All' }, ...statuses.map((s) => ({ value: s, label: statusLabel(s) }))]}
-        />
+      <Section
+        title="Find orders"
+        icon="magnify"
+        action={filtersActive ? <Button label="Clear filters" kind="quiet" onPress={clearFilters} /> : undefined}
+      >
+        <Panel padded>
+          <TextField
+            label="Search"
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              setShown(PAGE);
+            }}
+            placeholder="Customer name or order number"
+            autoCapitalize="none"
+            returnKeyType="search"
+          />
+          <Choice
+            label="Placed"
+            value={dates}
+            onChange={setDates}
+            options={[
+              { value: 'all', label: 'Any time' },
+              { value: 'Today', label: 'Today' },
+              { value: 'Last 7 days', label: 'Last 7 days' },
+              { value: 'This month', label: 'This month' },
+            ]}
+          />
+          <Choice
+            label="Payment"
+            value={payment}
+            onChange={setPayment}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'unpaid', label: 'Unpaid' },
+              { value: 'paid', label: 'Paid' },
+              { value: 'voided', label: 'Voided' },
+            ]}
+          />
+          <Choice
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[{ value: 'ALL', label: 'All' }, ...statuses.map((s) => ({ value: s, label: statusLabel(s) }))]}
+          />
+        </Panel>
       </Section>
 
       <Section

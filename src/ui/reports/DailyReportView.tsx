@@ -115,20 +115,22 @@ export function DailyReportView({ now }: { now: number }) {
       <Section title="Sales">
         <Row wrap>
           <Stat
+            icon="receipt-text-outline"
             label="Orders"
             value={String(f.orders)}
             note={`${f.loads} loads${report.voidedOrders > 0 ? ` · ${report.voidedOrders} voided` : ''}`}
           />
           <Stat
+            icon="cash-multiple"
             label="Money received"
             value={formatPeso(f.revenue)}
             tone="success"
             note={`Cash ${formatPeso(report.cash)} · GCash ${formatPeso(report.gcash)}`}
           />
-          <Stat label="Dryer top-ups" value={formatPeso(report.topUps.amount)} note={`${report.topUps.count} top-ups`} />
-          <Stat label="Expenses" value={formatPeso(f.expenses)} tone="danger" />
-          <Stat label="Net" value={formatPeso(f.net)} tone={f.net >= 0 ? 'success' : 'danger'} />
-          <Stat label="Still owed" value={formatPeso(report.unpaid)} note="On this day's orders" />
+          <Stat icon="timer-plus-outline" label="Dryer top-ups" value={formatPeso(report.topUps.amount)} note={`${report.topUps.count} top-ups`} />
+          <Stat icon="cash-minus" label="Expenses" value={formatPeso(f.expenses)} tone="danger" />
+          <Stat icon="scale-balance" label="Net" value={formatPeso(f.net)} tone={f.net >= 0 ? 'success' : 'danger'} />
+          <Stat icon="cash-clock" label="Still owed" value={formatPeso(report.unpaid)} note="On this day's orders" />
         </Row>
         {f.revenueFromEarlierOrders > 0 && (
           <Text tone="muted">{`${formatPeso(f.revenueFromEarlierOrders)} of the money received paid for orders placed earlier.`}</Text>

@@ -47,7 +47,8 @@ export default function Customers() {
   return (
     <Screen>
       <Section
-        title="Customers"
+        title="Find a customer"
+        icon="account-search-outline"
         action={<Button label="Add customer" icon="account-plus-outline" onPress={() => setEditing('new')} />}
       >
         <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, phone or C-number" />

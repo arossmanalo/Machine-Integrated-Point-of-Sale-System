@@ -155,7 +155,7 @@ export default function NewOrder() {
               />
             </Panel>
           ) : (
-            <>
+            <Panel padded>
               <TextField
                 label="Find customer"
                 value={search}
@@ -163,7 +163,7 @@ export default function NewOrder() {
                 placeholder="Name or phone number"
                 autoCapitalize="words"
               />
-              <Panel>
+              <Panel inset>
                 {matches.map((c, index) => (
                   <ListRow
                     key={c.id}
@@ -188,134 +188,136 @@ export default function NewOrder() {
                 icon="account-plus-outline"
                 onPress={() => setAddingCustomer(true)}
               />
-            </>
+            </Panel>
           )}
         </Section>
 
         <Section title="Laundry" description="Wash, dry & fold, priced per load.">
-          <Row wrap style={styles.top}>
-            <TextField
-              label="Weight"
-              value={weightText}
-              onChangeText={changeWeight}
-              keyboardType="decimal-pad"
-              placeholder="0.0"
-              hint="Kilograms"
-              style={styles.weight}
-            />
-            <View style={styles.loads}>
-              <Text variant="label">Loads</Text>
-              <Stepper
-                label="loads"
-                value={loads}
-                min={range.min}
-                max={range.max}
-                onChange={setLoads}
+          <Panel padded>
+            <Row wrap style={styles.top}>
+              <TextField
+                label="Weight"
+                value={weightText}
+                onChangeText={changeWeight}
+                keyboardType="decimal-pad"
+                placeholder="0.0"
+                hint="Kilograms"
+                style={styles.weight}
               />
-              <Text variant="caption" tone="muted">
-                {weight > 0
-                  ? range.min === range.max
-                    ? `${range.min} load${range.min === 1 ? '' : 's'} for ${weight} kg`
-                    : `${range.min} ${range.max - range.min === 1 ? 'or' : 'to'} ${range.max} loads allowed for ${weight} kg`
-                  : 'Up to 8 kg per load'}
-              </Text>
-            </View>
-            <View style={styles.dryOnly}>
-              <Checkbox
-                label="Dry only"
-                description={`${formatPeso(dryOnlyPrice)} per load, no washing`}
-                value={dryOnly}
-                onChange={setDryOnly}
-              />
-            </View>
-          </Row>
-          <Row wrap>
-            <Button
-              label={addOnCount > 0 ? `Add-ons (${addOnCount})` : 'Add-ons'}
-              kind="secondary"
-              icon={showAddOns ? 'chevron-up' : 'chevron-down'}
-              onPress={() => setShowAddOns((open) => !open)}
-              accessibilityHint={showAddOns ? 'Hides the add-on list' : 'Shows the add-on list'}
-            />
-            {!showAddOns && addOnCount > 0 && (
-              <Text tone="muted" style={styles.flex}>
-                {addOnSummary}
-              </Text>
-            )}
-          </Row>
-          {!showAddOns ? null : addOnItems.length === 0 ? (
-            <Text tone="muted">
-              {can.manageInventoryItems(actor.role)
-                ? 'None for sale yet. In Stock, open an item, turn on "Sell as an add-on" and set its price.'
-                : 'None for sale yet. Ask an admin to mark add-ons in Stock.'}
-            </Text>
-          ) : (
-            <Panel>
-              {addOnItems.map((item, index) => (
-                <ListRow
-                  key={item.id}
-                  title={item.name}
-                  subtitle={`${formatPeso(item.addOnPrice)} each · ${item.currentStock} ${item.unit} in stock`}
-                  right={
-                    <Stepper
-                      label={item.name}
-                      value={addOns[item.id] ?? 0}
-                      max={item.currentStock}
-                      onChange={(quantity) => setAddOns((current) => ({ ...current, [item.id]: quantity }))}
-                    />
-                  }
-                  last={index === addOnItems.length - 1}
+              <View style={styles.loads}>
+                <Text variant="label">Loads</Text>
+                <Stepper
+                  label="loads"
+                  value={loads}
+                  min={range.min}
+                  max={range.max}
+                  onChange={setLoads}
                 />
-              ))}
-            </Panel>
-          )}
-          {topUpChoices.length > 0 && (
-            <>
-              <Choice
-                label="Dryer top-up"
-                value={topUpChoice}
-                onChange={(value) => {
-                  setTopUpChoice(value);
-                  setTopUpLoadsWanted(loads);
-                }}
-                options={[
-                  { value: 'none', label: 'None' },
-                  ...topUpChoices.map((option) => ({
-                    value: String(option.minutes),
-                    label: `${option.minutes} min · ${formatPeso(option.price)}`,
-                  })),
-                ]}
-              />
-              {topUp && loads > 1 && (
-                <Row wrap>
-                  <View style={styles.flex}>
-                    <Text variant="label">Loads with the top-up</Text>
-                    <Text tone="muted">{`${topUp.loads} of ${loads} loads`}</Text>
-                  </View>
-                  <Stepper label="loads with the top-up" value={topUp.loads} min={1} max={loads} onChange={setTopUpLoadsWanted} />
-                </Row>
-              )}
-              {topUp && (
-                <Text tone="muted">
-                  {`For laundry that will need longer in the dryer: ${topUp.minutes} extra minutes are added automatically when ${
-                    topUp.loads === 1 ? 'the load starts' : `each of ${topUp.loads} loads starts`
-                  } in a dryer.`}
-                </Text>
-              )}
-            </>
-          )}
-          {can.backdateOrder(actor.role) && (
-            <Row wrap>
-              <View style={styles.flex}>
-                <Text variant="label">Order date</Text>
-                <Text tone="muted">
-                  {daysBack === 0 ? 'Today' : formatShopDate(ctx.now() - daysBack * DAY_MS)}
-                  {daysBack > 0 ? ` (${daysBack} day${daysBack === 1 ? '' : 's'} ago)` : ''}
+                <Text variant="caption" tone="muted">
+                  {weight > 0
+                    ? range.min === range.max
+                      ? `${range.min} load${range.min === 1 ? '' : 's'} for ${weight} kg`
+                      : `${range.min} ${range.max - range.min === 1 ? 'or' : 'to'} ${range.max} loads allowed for ${weight} kg`
+                    : 'Up to 8 kg per load'}
                 </Text>
               </View>
-              <Stepper label="days back" value={daysBack} min={0} max={MAX_BACKDATE_DAYS} onChange={setDaysBack} />
+              <View style={styles.dryOnly}>
+                <Checkbox
+                  label="Dry only"
+                  description={`${formatPeso(dryOnlyPrice)} per load, no washing`}
+                  value={dryOnly}
+                  onChange={setDryOnly}
+                />
+              </View>
             </Row>
-          )}
+            <Row wrap>
+              <Button
+                label={addOnCount > 0 ? `Add-ons (${addOnCount})` : 'Add-ons'}
+                kind="secondary"
+                icon={showAddOns ? 'chevron-up' : 'chevron-down'}
+                onPress={() => setShowAddOns((open) => !open)}
+                accessibilityHint={showAddOns ? 'Hides the add-on list' : 'Shows the add-on list'}
+              />
+              {!showAddOns && addOnCount > 0 && (
+                <Text tone="muted" style={styles.flex}>
+                  {addOnSummary}
+                </Text>
+              )}
+            </Row>
+            {!showAddOns ? null : addOnItems.length === 0 ? (
+              <Text tone="muted">
+                {can.manageInventoryItems(actor.role)
+                  ? 'None for sale yet. In Stock, open an item, turn on "Sell as an add-on" and set its price.'
+                  : 'None for sale yet. Ask an admin to mark add-ons in Stock.'}
+              </Text>
+            ) : (
+              <Panel inset>
+                {addOnItems.map((item, index) => (
+                  <ListRow
+                    key={item.id}
+                    title={item.name}
+                    subtitle={`${formatPeso(item.addOnPrice)} each · ${item.currentStock} ${item.unit} in stock`}
+                    right={
+                      <Stepper
+                        label={item.name}
+                        value={addOns[item.id] ?? 0}
+                        max={item.currentStock}
+                        onChange={(quantity) => setAddOns((current) => ({ ...current, [item.id]: quantity }))}
+                      />
+                    }
+                    last={index === addOnItems.length - 1}
+                  />
+                ))}
+              </Panel>
+            )}
+            {topUpChoices.length > 0 && (
+              <>
+                <Choice
+                  label="Dryer top-up"
+                  value={topUpChoice}
+                  onChange={(value) => {
+                    setTopUpChoice(value);
+                    setTopUpLoadsWanted(loads);
+                  }}
+                  options={[
+                    { value: 'none', label: 'None' },
+                    ...topUpChoices.map((option) => ({
+                      value: String(option.minutes),
+                      label: `${option.minutes} min · ${formatPeso(option.price)}`,
+                    })),
+                  ]}
+                />
+                {topUp && loads > 1 && (
+                  <Row wrap>
+                    <View style={styles.flex}>
+                      <Text variant="label">Loads with the top-up</Text>
+                      <Text tone="muted">{`${topUp.loads} of ${loads} loads`}</Text>
+                    </View>
+                    <Stepper label="loads with the top-up" value={topUp.loads} min={1} max={loads} onChange={setTopUpLoadsWanted} />
+                  </Row>
+                )}
+                {topUp && (
+                  <Text tone="muted">
+                    {`For laundry that will need longer in the dryer: ${topUp.minutes} extra minutes are added automatically when ${
+                      topUp.loads === 1 ? 'the load starts' : `each of ${topUp.loads} loads starts`
+                    } in a dryer.`}
+                  </Text>
+                )}
+              </>
+            )}
+            {can.backdateOrder(actor.role) && (
+              <Row wrap>
+                <View style={styles.flex}>
+                  <Text variant="label">Order date</Text>
+                  <Text tone="muted">
+                    {daysBack === 0 ? 'Today' : formatShopDate(ctx.now() - daysBack * DAY_MS)}
+                    {daysBack > 0 ? ` (${daysBack} day${daysBack === 1 ? '' : 's'} ago)` : ''}
+                  </Text>
+                </View>
+                <Stepper label="days back" value={daysBack} min={0} max={MAX_BACKDATE_DAYS} onChange={setDaysBack} />
+              </Row>
+            )}
+          </Panel>
         </Section>
 
         <Section title="Payment">
