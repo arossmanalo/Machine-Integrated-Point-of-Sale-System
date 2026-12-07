@@ -264,3 +264,23 @@ left join (
 ) p on p.order_id = o.id;
 revoke all on public.order_balances from anon;
 grant select on public.order_balances to authenticated;
+
+-- Live updates for the monitoring app: Supabase Realtime sends a change event for these tables,
+-- which the app takes only as a cue to read again. Realtime applies each table's select policy
+-- to insert and update events, so only cloud_members receive them. Delete events skip RLS (they
+-- carry just the deleted row's primary key), which is why the users and settings tables stay out.
+do $$
+declare
+  live_table text;
+begin
+  foreach live_table in array array[
+    'customers', 'orders', 'payments', 'expenses', 'machines', 'machine_unlocks'
+  ] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = live_table
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', live_table);
+    end if;
+  end loop;
+end $$;
