@@ -21,6 +21,15 @@ interface NavItem {
   label: (role: Role) => string;
 }
 
+/**
+ * The sidebar is top-level navigation: it clears any pages opened on top (an order, a Manage page)
+ * so they do not pile up, and so none is left mounted under the login screen after a sign-out.
+ */
+function goTo(href: Href) {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate(href);
+}
+
 const NAV: NavItem[] = [
   { href: '/today', match: (p) => p === '/today' || p === '/', icon: 'view-dashboard-outline', label: () => 'Today' },
   { href: '/orders/new', match: (p) => p === '/orders/new', icon: 'plus', label: () => 'New order' },
@@ -70,7 +79,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
               accessibilityRole="button"
               accessibilityLabel={label}
               accessibilityState={{ selected: active }}
-              onPress={() => router.navigate(item.href)}
+              onPress={() => goTo(item.href)}
               style={({ pressed }) => [
                 styles.item,
                 compact && styles.itemCompact,
