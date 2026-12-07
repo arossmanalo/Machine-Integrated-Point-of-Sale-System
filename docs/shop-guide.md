@@ -2,7 +2,9 @@
 
 ## For everyone
 
-**Sign in with your own account.** Every order, payment and machine start is recorded under the name of whoever is signed in. Sign out (top right) when you leave the counter.
+**Sign in with your own account.** Every order, payment and machine start is recorded under the name of whoever is signed in. Sign out (the arrow beside your name at the bottom of the blue sidebar) when you leave the counter.
+
+**Getting around.** The blue sidebar on the left lists every screen: **Today**, **New order**, **Orders**, **Machines**, **Customers**, **Stock** and **Manage** (**Settings** for employees). Above your name it shows whether the machines are connected. **Today** gives the day at a glance: free machines and their countdowns, open orders, and shortcuts. The bell at the top right lights up when a machine ran without an order (owner and admins).
 
 ### Taking an order
 
@@ -28,10 +30,10 @@ The washers and dryers only start for an order, and only with that order's recei
 - The owner can switch receipt scans off in **Manage › Machines › Scan receipt to run a machine**. Staff then pick the order from a list with no receipt.
 - A load is washed before it is dried: a dryer only runs for an order once that load's wash is over (load 2's dryer waits for the second washer). While the washer is still counting down, the dryer is refused; if the wash finished early, tap **Mark as done** on the washer first. Dry-only orders skip the washer.
 - A receipt for another order, or any other QR code, is refused. Tap **Scan again** and use the right receipt.
-- **For testing only:** until the receipt printer arrives, one test QR code (`docs/test-receipt-qr.png`) works for every open order. On the Machines tab you then pick the order from the list. Anyone holding a copy of it can start machines for any order, so it is removed before the shop relies on receipts.
+- **For testing only:** until the receipt printer arrives, one test QR code (`docs/test-receipt-qr.png`) works for every open order. On the Machines screen you then pick the order from the list. Anyone holding a copy of it can start machines for any order, so it is removed before the shop relies on receipts.
 
-- While a machine runs, the **Machines** tab shows **In use** with a countdown and the order. Nobody can start it again until the countdown ends. If it finished early, tap **Mark as done**.
-- With **Real-time sync** on, the machine tells the app when it is really running: the Machines tab then shows how long it has been running instead of a countdown, and the machine is free as soon as it stops. A machine that runs without coins from the app (no order, override or test) shows as running with **No order**, and the owner and admins see a red alert on the **Today** screen.
+- While a machine runs, the **Machines** screen shows **In use** with a countdown and the order. Nobody can start it again until the countdown ends. If it finished early, tap **Mark as done**.
+- With **Real-time sync** on, the machine tells the app when it is really running: the Machines screen then shows how long it has been running instead of a countdown, and the machine is free as soon as it stops. A machine that runs without coins from the app (no order, override or test) shows as running with **No order**, and the owner and admins see a red alert on the **Today** screen.
 - With **Real-time sync** on, **Run machine** sends the coins and the app says **Press Start on Washer 1**: choose the program on the machine and press its Start button. The app sees the machine start by itself and shows how long it has been running. If the machine will not be used after all, tap **Mark as done**.
 - If a start did not go out (offline, busy), the machine shows **Did not start**. Tap **Run machine** to try again (no new scan needed), or **Remove** to take the order off.
 - If the order has used all its washers or dryers, tapping a machine for it opens **Owner override** instead: the owner enters the PIN, or you scan the order's override receipt (see Overrides).
@@ -53,7 +55,7 @@ If the laundry is still damp, tap **Top up** on the dryer in **Machines** while 
 
 ### Payments later
 
-Open the order (from **Orders** or the customer's history) and tap **Receive payment**. Faster: on the **Orders** tab, tap the order's **Unpaid** badge. The full balance is filled in; pick Cash or GCash and tap **Record**. The app never takes more than what is owed.
+Open the order (from **Orders** or the customer's history) and tap **Receive payment**. Faster: on the **Orders** screen, tap the order's **Unpaid** badge. The full balance is filled in; pick Cash or GCash and tap **Record**. The app never takes more than what is owed.
 
 ### Updating the app
 
@@ -67,10 +69,10 @@ If the owner allows it, the **Today** screen has **Record expense**. Enter what 
 
 | What you see | What to do |
 |---|---|
-| **Machines offline** at the top | Check that the machine controller box has power and the tablet is on the shop Wi-Fi. Tap the chip to reconnect. |
+| **Machines offline** in the sidebar | Check that the machine controller box has power and the tablet is on the shop Wi-Fi. Tap it to reconnect. |
 | **Did not get the start** | Nothing happened. Tap **Run machine** again. |
 | **Busy** | That machine is still taking the last start. Wait a moment and try again. |
-| **Still running** | The machine's countdown has not ended. Wait, or tap **Mark as done** on the Machines tab if it already stopped. |
+| **Still running** | The machine's countdown has not ended. Wait, or tap **Mark as done** on the Machines screen if it already stopped. |
 | **No answer** after a start | Look at the machine: it may have started anyway. If it did not, ask the owner for an override; the app will not start it twice on its own. |
 | Printer does not print | Make sure the printer is on and charged. Use **Print receipt** on the order page to try again. |
 
@@ -89,7 +91,7 @@ For a rewash, a machine that did not start, or maintenance, go to **Machines**, 
 
 ### Machine earnings
 
-On the **Machines** tab, tap a machine to see what it has earned today, this month and in all. If the machine is free, the figures show at the top of the window where you pick the order. If it is in use, waiting or switched off, tapping it shows only the figures. Each wash or dry it ran for an order counts as half that order's price per load (₱80 of a ₱160 load); an odd centavo is dropped. It is a rough figure: top-ups, overrides, tests and voided orders are not counted, and a free promo load still counts. Only admins and the owner see it.
+On the **Machines** screen, tap a machine to see what it has earned today, this month and in all. If the machine is free, the figures show at the top of the window where you pick the order. If it is in use, waiting or switched off, tapping it shows only the figures. Each wash or dry it ran for an order counts as half that order's price per load (₱80 of a ₱160 load); an odd centavo is dropped. It is a rough figure: top-ups, overrides, tests and voided orders are not counted, and a free promo load still counts. Only admins and the owner see it.
 
 ### Reading the machine log
 
@@ -108,7 +110,7 @@ A run without an order also shows as a red alert at the top of the **Today** scr
 
 ### Auditing orders
 
-Admins and the owner can audit a pending order straight from the **Orders** tab: tap its **Pending** badge, then **Mark as audited**. An audited order is closed (no more machine runs, not an open job). Employees cannot audit, and cannot change an audited order's status; only an admin or the owner can.
+Admins and the owner can audit a pending order straight from the **Orders** screen: tap its **Pending** badge, then **Mark as audited**. An audited order is closed (no more machine runs, not an open job). Employees cannot audit, and cannot change an audited order's status; only an admin or the owner can.
 
 ### Voiding an order
 
@@ -129,7 +131,7 @@ Money is counted on the day it was paid. Orders and loads are counted on the day
 
 ### 10+1 promo
 
-Every 10 paid wash, dry & fold loads earn the customer one free load, taken off their next order automatically. To pause it, turn off **10+1 promo** in **Manage › Shop settings › Promos**. While it is off, new orders get no free load, but loads still count, so customers keep their progress; the Customers tab and the new order screen say the promo is off. Turn it back on and a customer with 10 or more loads gets the free load on their next order.
+Every 10 paid wash, dry & fold loads earn the customer one free load, taken off their next order automatically. To pause it, turn off **10+1 promo** in **Manage › Shop settings › Promos**. While it is off, new orders get no free load, but loads still count, so customers keep their progress; the Customers screen and the new order screen say the promo is off. Turn it back on and a customer with 10 or more loads gets the free load on their next order.
 
 ### GCash QR code
 
@@ -170,7 +172,7 @@ Restoring a backup replaces the cloud copy too, at the next upload. If the cloud
 
 - **Scan receipt to run a machine**: staff must scan the order's receipt before a machine runs. Off, they pick the order from a list.
 - **Multi-cycle**: staff pick one of a washer's cycles before it runs.
-- **Real-time sync**: machines report when they start and stop, so the Machines tab shows how long each has been running and frees it when it stops.
+- **Real-time sync**: machines report when they start and stop, so the Machines screen shows how long each has been running and frees it when it stops.
 
 Tap a machine to:
 
@@ -183,7 +185,7 @@ Then tap **Save changes**. Each coin count is 1 to 50. To add machines or change
 
 ### Testing the machines
 
-At the bottom of the **Machines** tab, turn on **Testing mode**. It is off again at the next sign-in, so staff never see it.
+At the bottom of the **Machines** screen, turn on **Testing mode**. It is off again at the next sign-in, so staff never see it.
 
 - **Test start** on a free machine sends its coins without an order. Nothing is charged, no countdown is set, and the machine log shows it as **Test start**. A washer with Multi-cycle asks which cycle; a dryer asks for **Start** or one of its top-ups.
 - **Manage › Machines** has a **Test** button on every machine too, even one switched off, to check its coins after a repair or a change. It asks the same questions and logs the same way.
