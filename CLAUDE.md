@@ -31,7 +31,8 @@ POS app for our family laundry shop. It currently runs as a Kotlin Android app o
 - If the build fails with `Unable to delete file ...expo-modules-core...classes.jar`, a leftover Gradle or Kotlin daemon holds it: stop those `java` processes, delete `node_modules/expo-modules-core/android/build` in the build copy, and build with `-Pkotlin.compiler.execution.strategy=in-process` (worked 2026-11-21).
 - Gradle also needs a short temp folder: `TMP=D:\gtmp TEMP=D:\gtmp GRADLE_OPTS="-Djdk.net.unixdomain.tmpdir=D:\gtmp -Djava.io.tmpdir=D:\gtmp"`, otherwise it fails with "Unable to establish loopback connection".
 - A debug APK loads its JavaScript from Metro (`npx expo start` in this project, then `adb reverse tcp:8081 tcp:8081`).
-- Release signing: put the keystore and `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) in `android/`; both are git-ignored. Without them, release builds use the debug key and must not go to the shop tablet.
+- Release signing (moved 2026-12-07): put the keystore and `keystore.properties` (`storeFile` relative to that folder, `storePassword`, `keyAlias`, `keyPassword`) in `signing/` at the project root, never in `android/`: on 2026-12-07 `expo prebuild` deleted and recreated `D:\lpos\android`, taking anything kept there. `signing/` is git-ignored and robocopy carries it to the build copy. Keep a second copy of the key off this PC: an APK signed with another key cannot install over the tablet's app without an uninstall that erases its data. Without the files, release builds use the debug key (Expo's fixed template key, the same in every prebuild) and must not go to the shop tablet.
+- Do not build debug APKs to preview changes: check JavaScript on the installed APK, and native-only changes such as the icon arrive with the next real APK.
 
 ### Updating the tablet (EAS Update)
 
