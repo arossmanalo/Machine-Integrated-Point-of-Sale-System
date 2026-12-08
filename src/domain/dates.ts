@@ -144,9 +144,16 @@ export function shopHour(ms: number): number {
 
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
+export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+/** 0 (Sunday) to 6 (Saturday), on the shop's calendar. */
+export function shopWeekday(ms: number): number {
+  return shiftedDate(ms).getUTCDay();
+}
+
 /** "Tue, Nov 17, 2026" */
 export function formatShopWeekdayDate(ms: number): string {
-  return `${SHORT_WEEKDAYS[shiftedDate(ms).getUTCDay()]}, ${formatShopDate(ms)}`;
+  return `${SHORT_WEEKDAYS[shopWeekday(ms)]}, ${formatShopDate(ms)}`;
 }
 
 /** "Nov 17, 2026 · 2:05 PM" */

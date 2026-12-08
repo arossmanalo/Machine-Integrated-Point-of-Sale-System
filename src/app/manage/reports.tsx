@@ -34,6 +34,7 @@ import { DateRangeDialog, PickDatesButton, WithPickDates } from '@/ui/DateRangeD
 import { ExpenseCategoryDialog, ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
 import { ManageScreen } from '@/ui/ManagerGate';
+import { BusyTimesView } from '@/ui/reports/BusyTimesView';
 import { DailyReportView } from '@/ui/reports/DailyReportView';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -146,6 +147,7 @@ function Summary({ data, now }: { data: ReportData; now: number }) {
           <Stat icon="scale-balance" label="Net" value={formatPeso(f.net)} tone={f.net >= 0 ? 'success' : 'danger'} />
         </Row>
       </Section>
+      <BusyTimesView data={data.orders} range={range} />
       <Section title="All time">
         <Row wrap>
           <Stat icon="cash-multiple" label="Money received" value={formatPeso(allTime.revenue)} />

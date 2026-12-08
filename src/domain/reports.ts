@@ -3,6 +3,7 @@ import {
   addShopDays,
   inRange,
   shopHour,
+  shopWeekday,
   shopMonthRange,
   startOfShopDay,
   startOfShopMonth,
@@ -90,6 +91,60 @@ export function revenueByHour(data: Pick<ReportData, 'orders' | 'payments'>, day
     hours[shopHour(payment.receivedAt)] += payment.amount;
   }
   return hours;
+}
+
+export interface BusyCount {
+  orders: number;
+  loads: number;
+}
+
+export interface WeekdayCount extends BusyCount {
+  /** How many of this weekday the range holds, so a month with five Saturdays is fair to the rest. */
+  days: number;
+  /** Orders on an average one of these days; 0 when the range holds none. */
+  ordersPerDay: number;
+}
+
+export interface BusyTimes {
+  /** Sunday first. */
+  byWeekday: WeekdayCount[];
+  /** Hours 0-23 in shop time. */
+  byHour: BusyCount[];
+  /** The weekday with the most orders per day, or null with no orders. Ties go to the earlier day. */
+  busiestWeekday: number | null;
+  /** The hour with the most orders, or null with no orders. Ties go to the earlier hour. */
+  busiestHour: number | null;
+}
+
+/**
+ * When customers come in: orders placed in the range by weekday and by hour of day. Voided orders
+ * are left out. The range must be whole shop days.
+ */
+export function busyTimes(orders: readonly ReportOrder[], range: TimeRange): BusyTimes {
+  const byWeekday: WeekdayCount[] = Array.from({ length: 7 }, () => ({ orders: 0, loads: 0, days: 0, ordersPerDay: 0 }));
+  const byHour: BusyCount[] = Array.from({ length: 24 }, () => ({ orders: 0, loads: 0 }));
+  for (let day = range.start; day < range.end; day = addShopDays(day, 1)) byWeekday[shopWeekday(day)].days += 1;
+  for (const order of orders) {
+    if (order.voided || !inRange(order.placedAt, range)) continue;
+    const weekday = byWeekday[shopWeekday(order.placedAt)];
+    weekday.orders += 1;
+    weekday.loads += order.loadCount;
+    const hour = byHour[shopHour(order.placedAt)];
+    hour.orders += 1;
+    hour.loads += order.loadCount;
+  }
+  for (const weekday of byWeekday) weekday.ordersPerDay = weekday.days === 0 ? 0 : weekday.orders / weekday.days;
+  return {
+    byWeekday,
+    byHour,
+    busiestWeekday: indexOfMost(byWeekday.map((w) => w.ordersPerDay)),
+    busiestHour: indexOfMost(byHour.map((h) => h.orders)),
+  };
+}
+
+function indexOfMost(values: readonly number[]): number | null {
+  const most = Math.max(...values);
+  return most > 0 ? values.indexOf(most) : null;
 }
 
 export const REPORT_PERIODS = ['Today', 'Last 7 days', 'This month'] as const;
