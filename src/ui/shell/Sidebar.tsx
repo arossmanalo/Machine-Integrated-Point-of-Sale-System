@@ -19,6 +19,8 @@ interface NavItem {
   match: (path: string) => boolean;
   icon: IconName;
   label: (role: Role) => string;
+  /** The counter's main job: drawn as a white button so it stands out from the other links. */
+  primary?: boolean;
 }
 
 /**
@@ -31,8 +33,8 @@ function goTo(href: Href) {
 }
 
 const NAV: NavItem[] = [
+  { href: '/orders/new', match: (p) => p === '/orders/new', icon: 'plus', label: () => 'New order', primary: true },
   { href: '/today', match: (p) => p === '/today' || p === '/', icon: 'view-dashboard-outline', label: () => 'Today' },
-  { href: '/orders/new', match: (p) => p === '/orders/new', icon: 'plus', label: () => 'New order' },
   {
     href: '/orders',
     match: (p) => p === '/orders' || (p.startsWith('/orders/') && p !== '/orders/new'),
@@ -73,6 +75,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
         {NAV.map((item) => {
           const label = item.label(user.role);
           const active = item.match(path);
+          const tint = item.primary ? colors.sidebar : active ? colors.sidebarText : colors.sidebarMuted;
           return (
             <Pressable
               key={label}
@@ -83,17 +86,13 @@ export function Sidebar({ compact }: { compact: boolean }) {
               style={({ pressed }) => [
                 styles.item,
                 compact && styles.itemCompact,
-                active && styles.itemActive,
-                pressed && !active && styles.itemPressed,
+                item.primary ? styles.itemPrimary : active && styles.itemActive,
+                pressed && (item.primary ? styles.itemPrimaryPressed : !active && styles.itemPressed),
               ]}
             >
-              <MaterialCommunityIcons
-                name={item.icon}
-                size={24}
-                color={active ? colors.sidebarText : colors.sidebarMuted}
-              />
+              <MaterialCommunityIcons name={item.icon} size={24} color={tint} />
               {!compact && (
-                <Text variant="label" style={{ color: active ? colors.sidebarText : colors.sidebarMuted }}>
+                <Text variant={item.primary ? 'bodyStrong' : 'label'} style={{ color: tint }}>
                   {label}
                 </Text>
               )}
@@ -239,6 +238,8 @@ const styles = StyleSheet.create({
   itemCompact: { justifyContent: 'center', paddingHorizontal: 0 },
   itemActive: { backgroundColor: colors.sidebarRaised },
   itemPressed: { backgroundColor: colors.sidebarLine },
+  itemPrimary: { backgroundColor: colors.surface },
+  itemPrimaryPressed: { backgroundColor: colors.sidebarMuted },
   status: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
