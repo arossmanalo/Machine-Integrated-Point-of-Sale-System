@@ -25,6 +25,7 @@ import { usePrinter } from '@/state/usePrintReceipt';
 
 import { Button } from '../Button';
 import { Badge, type BadgeTone } from '../controls';
+import { DateRangeDialog } from '../DateRangeDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Section, Stat } from '../layout';
 import { Text } from '../Text';
 import { space } from '../theme';
@@ -74,6 +75,7 @@ function entryLabel(entry: MachineEntry): string {
 export function DailyReportView({ now }: { now: number }) {
   const today = startOfShopDay(now);
   const [day, setDay] = useState(today);
+  const [picking, setPicking] = useState(false);
   const range = shopDayRange(day);
   const report = useData((c) => dailyReport(c, range), [range.start]);
   const header = useData((c) => getAllSettings(c.db).receiptHeader);
@@ -110,7 +112,22 @@ export function DailyReportView({ now }: { now: number }) {
           disabled={day >= today}
           onPress={() => setDay(addShopDays(day, 1))}
         />
+        <Button label="Pick a day" kind="secondary" icon="calendar-month-outline" onPress={() => setPicking(true)} />
       </Row>
+      {picking && (
+        <DateRangeDialog
+          title="Daily report for"
+          applyLabel="Show report"
+          singleDay
+          initial={range}
+          now={now}
+          onApply={(picked) => {
+            setDay(picked.start);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
 
       <Section title="Sales">
         <Row wrap>

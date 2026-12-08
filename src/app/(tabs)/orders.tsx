@@ -1,11 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   formatShopDate,
-  formatShopDayRange,
   formatShopDayShort,
   inRange,
   isSameShopDay,
@@ -22,8 +21,8 @@ import { useAction, useData } from '@/state/hooks';
 import { useToast } from '@/state/toast';
 import { Button } from '@/ui/Button';
 import { Choice, Dialog } from '@/ui/controls';
+import { DateRangeDialog, PickDatesButton, WithPickDates } from '@/ui/DateRangeDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section } from '@/ui/layout';
-import { DateRangeDialog } from '@/ui/orders/DateRangeDialog';
 import { PaymentDialog } from '@/ui/orders/PaymentDialog';
 import { BalanceBadge, StatusBadge } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
@@ -97,48 +96,24 @@ export default function Orders() {
             autoCapitalize="none"
             returnKeyType="search"
           />
-          <View style={styles.placed}>
-            <View style={styles.placedChoice}>
-              <Choice
-                label="Placed"
-                value={dates}
-                onChange={(value) => {
-                  setDates(value);
-                  setShown(PAGE);
-                }}
-                options={[
-                  { value: 'all', label: 'Any time' },
-                  { value: 'Today', label: 'Today' },
-                  { value: 'Last 7 days', label: 'Last 7 days' },
-                  { value: 'This month', label: 'This month' },
-                ]}
-              />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                dates === 'picked' && pickedDays !== null
-                  ? `Showing orders placed ${formatShopDayRange(pickedDays)}. Pick other dates`
-                  : 'Pick a date or a range of dates'
-              }
-              accessibilityState={{ selected: dates === 'picked' }}
-              onPress={() => setPicking(true)}
-              style={({ pressed }) => [
-                styles.pickDates,
-                dates === 'picked' && styles.pickDatesActive,
-                pressed && dates !== 'picked' && styles.pressed,
+          <WithPickDates
+            button={<PickDatesButton picked={dates === 'picked' ? pickedDays : null} onPress={() => setPicking(true)} />}
+          >
+            <Choice
+              label="Placed"
+              value={dates}
+              onChange={(value) => {
+                setDates(value);
+                setShown(PAGE);
+              }}
+              options={[
+                { value: 'all', label: 'Any time' },
+                { value: 'Today', label: 'Today' },
+                { value: 'Last 7 days', label: 'Last 7 days' },
+                { value: 'This month', label: 'This month' },
               ]}
-            >
-              <MaterialCommunityIcons
-                name="calendar-month-outline"
-                size={22}
-                color={dates === 'picked' ? colors.accent : colors.text}
-              />
-              <Text variant="label" tone={dates === 'picked' ? 'accent' : 'default'}>
-                {dates === 'picked' && pickedDays !== null ? formatShopDayRange(pickedDays) : 'Pick dates'}
-              </Text>
-            </Pressable>
-          </View>
+            />
+          </WithPickDates>
           <Choice
             label="Payment"
             value={payment}
@@ -242,6 +217,8 @@ export default function Orders() {
       {auditing && <AuditDialog order={auditing} onClose={() => setAuditing(null)} />}
       {picking && (
         <DateRangeDialog
+          title="Orders placed on"
+          applyLabel="Show orders"
           initial={dates === 'picked' ? pickedDays : null}
           now={ctx.now()}
           onApply={(days) => {
@@ -304,18 +281,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   pressed: { backgroundColor: colors.surfaceSunken },
-  placed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.sm },
-  placedChoice: { flexShrink: 1, maxWidth: '100%' },
-  pickDates: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  pickDatesActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
 });

@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import type { ExpenseRow } from '@/db/schema';
-import { formatShopDate, formatShopDayShort, MONTH_NAMES, toShopDate } from '@/domain/dates';
+import {
+  formatShopDate,
+  formatShopDayRange,
+  formatShopDayShort,
+  MONTH_NAMES,
+  toShopDate,
+  type TimeRange,
+} from '@/domain/dates';
 import { formatPeso } from '@/domain/money';
 import { can } from '@/domain/permissions';
 import {
@@ -23,6 +30,7 @@ import { useAction, useData } from '@/state/hooks';
 import { useToast } from '@/state/toast';
 import { Button } from '@/ui/Button';
 import { Choice, Stepper } from '@/ui/controls';
+import { DateRangeDialog, PickDatesButton, WithPickDates } from '@/ui/DateRangeDialog';
 import { ExpenseCategoryDialog, ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
 import { ManageScreen } from '@/ui/ManagerGate';
@@ -92,15 +100,38 @@ export default function Reports() {
 }
 
 function Summary({ data, now }: { data: ReportData; now: number }) {
-  const [period, setPeriod] = useState<ReportPeriod>('Today');
-  const range = periodRange(period, now);
+  const [period, setPeriod] = useState<ReportPeriod | 'picked'>('Today');
+  const [pickedDays, setPickedDays] = useState<TimeRange | null>(null);
+  const [picking, setPicking] = useState(false);
+  const range = period !== 'picked' ? periodRange(period, now) : (pickedDays ?? periodRange('Today', now));
   const f = periodFigures(data, range);
   const allTime = periodFigures(data, ALL_TIME);
-  const label = `${period} (${formatShopDayShort(range.start)}${period === 'Today' ? '' : ` to ${formatShopDayShort(range.end - 1)}`})`;
+  const label =
+    period === 'picked'
+      ? formatShopDayRange(range)
+      : `${period} (${formatShopDayShort(range.start)}${period === 'Today' ? '' : ` to ${formatShopDayShort(range.end - 1)}`})`;
 
   return (
     <>
-      <Choice value={period} onChange={setPeriod} options={REPORT_PERIODS.map((p) => ({ value: p, label: p }))} />
+      <WithPickDates
+        button={<PickDatesButton picked={period === 'picked' ? pickedDays : null} onPress={() => setPicking(true)} />}
+      >
+        <Choice value={period} onChange={setPeriod} options={REPORT_PERIODS.map((p) => ({ value: p, label: p }))} />
+      </WithPickDates>
+      {picking && (
+        <DateRangeDialog
+          title="Summary for"
+          applyLabel="Show summary"
+          initial={period === 'picked' ? pickedDays : null}
+          now={now}
+          onApply={(days) => {
+            setPickedDays(days);
+            setPeriod('picked');
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       <Section title={label}>
         <Row wrap>
           <Stat icon="receipt-text-outline" label="Orders" value={String(f.orders)} note={`${f.loads} loads · ${f.audited} audited`} />

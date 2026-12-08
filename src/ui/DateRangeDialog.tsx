@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -11,25 +11,32 @@ import {
   toShopDate,
   type TimeRange,
 } from '@/domain/dates';
-import { Button } from '@/ui/Button';
-import { Dialog } from '@/ui/controls';
-import { Text } from '@/ui/Text';
-import { colors, MIN_TOUCH, radius, space } from '@/ui/theme';
+import { Button } from './Button';
+import { Dialog } from './controls';
+import { Text } from './Text';
+import { colors, MIN_TOUCH, radius, space } from './theme';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /**
  * A month calendar for picking one day or a range of days. The first tap picks a day, a second tap
- * makes it a range (in either order), and a third starts over. Days after today cannot be picked.
+ * makes it a range (in either order), and a third starts over; with `singleDay` every tap picks
+ * one day. Days after today cannot be picked.
  */
 export function DateRangeDialog({
+  title,
+  applyLabel,
   initial,
   now,
+  singleDay = false,
   onApply,
   onClose,
 }: {
+  title: string;
+  applyLabel: string;
   initial: TimeRange | null;
   now: number;
+  singleDay?: boolean;
   onApply: (range: TimeRange) => void;
   onClose: () => void;
 }) {
@@ -49,7 +56,7 @@ export function DateRangeDialog({
   }
 
   function pick(day: number) {
-    if (first === null || last !== null) {
+    if (singleDay || first === null || last !== null) {
       setFirst(day);
       setLast(null);
     } else {
@@ -63,13 +70,13 @@ export function DateRangeDialog({
   return (
     <Dialog
       visible
-      title="Orders placed on"
+      title={title}
       onClose={onClose}
       actions={
         <>
           <Button label="Cancel" kind="secondary" onPress={onClose} />
           <Button
-            label="Show orders"
+            label={applyLabel}
             disabled={range === null}
             onPress={() => {
               if (range !== null) onApply(range);
@@ -139,12 +146,49 @@ export function DateRangeDialog({
 
       <Text tone="muted">
         {range === null
-          ? 'Tap a day. Tap a second day to show a range.'
-          : last === null
+          ? singleDay
+            ? 'Tap a day.'
+            : 'Tap a day. Tap a second day to show a range.'
+          : last === null && !singleDay
             ? `${formatShopDayRange(range)}. Tap another day to make it a range.`
             : formatShopDayRange(range)}
       </Text>
     </Dialog>
+  );
+}
+
+/** The calendar button beside a filter: "Pick dates" until a range is picked, then that range. */
+export function PickDatesButton({ picked, onPress }: { picked: TimeRange | null; onPress: () => void }) {
+  const active = picked !== null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        picked === null ? 'Pick a date or a range of dates' : `Showing ${formatShopDayRange(picked)}. Pick other dates`
+      }
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.pickDates,
+        active && styles.pickDatesActive,
+        pressed && !active && styles.pressed,
+      ]}
+    >
+      <MaterialCommunityIcons name="calendar-month-outline" size={22} color={active ? colors.accent : colors.text} />
+      <Text variant="label" tone={active ? 'accent' : 'default'}>
+        {picked === null ? 'Pick dates' : formatShopDayRange(picked)}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** A Choice row with the calendar button after it, wrapping onto the next line when narrow. */
+export function WithPickDates({ children, button }: { children: ReactNode; button: ReactNode }) {
+  return (
+    <View style={styles.withPick}>
+      <View style={styles.withPickChoice}>{children}</View>
+      {button}
+    </View>
   );
 }
 
@@ -196,4 +240,18 @@ const styles = StyleSheet.create({
   rangeEnd: { backgroundColor: colors.accent, borderRadius: radius.sm },
   pressed: { backgroundColor: colors.surfaceSunken },
   future: { opacity: 0.4 },
+  withPick: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.sm },
+  withPickChoice: { flexShrink: 1, maxWidth: '100%' },
+  pickDates: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  pickDatesActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
 });
