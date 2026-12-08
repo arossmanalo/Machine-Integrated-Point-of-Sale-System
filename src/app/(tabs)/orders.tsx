@@ -1,9 +1,16 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatShopDate, formatShopDayShort, inRange, isSameShopDay } from '@/domain/dates';
+import {
+  formatShopDate,
+  formatShopDayRange,
+  formatShopDayShort,
+  inRange,
+  isSameShopDay,
+  type TimeRange,
+} from '@/domain/dates';
 import { formatPeso } from '@/domain/money';
 import { can } from '@/domain/permissions';
 import { periodRange, type ReportPeriod } from '@/domain/reports';
@@ -16,6 +23,7 @@ import { useToast } from '@/state/toast';
 import { Button } from '@/ui/Button';
 import { Choice, Dialog } from '@/ui/controls';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section } from '@/ui/layout';
+import { DateRangeDialog } from '@/ui/orders/DateRangeDialog';
 import { PaymentDialog } from '@/ui/orders/PaymentDialog';
 import { BalanceBadge, StatusBadge } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
@@ -23,7 +31,7 @@ import { TextField } from '@/ui/TextField';
 import { colors, MIN_TOUCH, radius, space } from '@/ui/theme';
 
 type PaymentFilter = 'all' | 'unpaid' | 'paid' | 'voided';
-type DateFilter = 'all' | ReportPeriod;
+type DateFilter = 'all' | ReportPeriod | 'picked';
 const PAGE = 50;
 
 export default function Orders() {
@@ -33,6 +41,8 @@ export default function Orders() {
   const [status, setStatus] = useState('ALL');
   const [payment, setPayment] = useState<PaymentFilter>('all');
   const [dates, setDates] = useState<DateFilter>('all');
+  const [pickedDays, setPickedDays] = useState<TimeRange | null>(null);
+  const [picking, setPicking] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [auditing, setAuditing] = useState<{ id: string; customerName: string } | null>(null);
   const [paying, setPaying] = useState<{ id: string; balance: number } | null>(null);
@@ -46,7 +56,7 @@ export default function Orders() {
   });
 
   const q = query.trim().toLowerCase();
-  const range = dates === 'all' ? null : periodRange(dates, ctx.now());
+  const range = dates === 'all' ? null : dates === 'picked' ? pickedDays : periodRange(dates, ctx.now());
   const filtered = summaries.filter((s) => {
     const voided = s.order.voidedAt !== null;
     if (payment === 'voided' ? !voided : voided) return false;
@@ -65,6 +75,7 @@ export default function Orders() {
     setStatus('ALL');
     setPayment('all');
     setDates('all');
+    setPickedDays(null);
   }
 
   return (
@@ -86,17 +97,48 @@ export default function Orders() {
             autoCapitalize="none"
             returnKeyType="search"
           />
-          <Choice
-            label="Placed"
-            value={dates}
-            onChange={setDates}
-            options={[
-              { value: 'all', label: 'Any time' },
-              { value: 'Today', label: 'Today' },
-              { value: 'Last 7 days', label: 'Last 7 days' },
-              { value: 'This month', label: 'This month' },
-            ]}
-          />
+          <View style={styles.placed}>
+            <View style={styles.placedChoice}>
+              <Choice
+                label="Placed"
+                value={dates}
+                onChange={(value) => {
+                  setDates(value);
+                  setShown(PAGE);
+                }}
+                options={[
+                  { value: 'all', label: 'Any time' },
+                  { value: 'Today', label: 'Today' },
+                  { value: 'Last 7 days', label: 'Last 7 days' },
+                  { value: 'This month', label: 'This month' },
+                ]}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                dates === 'picked' && pickedDays !== null
+                  ? `Showing orders placed ${formatShopDayRange(pickedDays)}. Pick other dates`
+                  : 'Pick a date or a range of dates'
+              }
+              accessibilityState={{ selected: dates === 'picked' }}
+              onPress={() => setPicking(true)}
+              style={({ pressed }) => [
+                styles.pickDates,
+                dates === 'picked' && styles.pickDatesActive,
+                pressed && dates !== 'picked' && styles.pressed,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="calendar-month-outline"
+                size={22}
+                color={dates === 'picked' ? colors.accent : colors.text}
+              />
+              <Text variant="label" tone={dates === 'picked' ? 'accent' : 'default'}>
+                {dates === 'picked' && pickedDays !== null ? formatShopDayRange(pickedDays) : 'Pick dates'}
+              </Text>
+            </Pressable>
+          </View>
           <Choice
             label="Payment"
             value={payment}
@@ -198,6 +240,19 @@ export default function Orders() {
         )}
       </Section>
       {auditing && <AuditDialog order={auditing} onClose={() => setAuditing(null)} />}
+      {picking && (
+        <DateRangeDialog
+          initial={dates === 'picked' ? pickedDays : null}
+          now={ctx.now()}
+          onApply={(days) => {
+            setPickedDays(days);
+            setDates('picked');
+            setShown(PAGE);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       {paying && <PaymentDialog orderId={paying.id} balance={paying.balance} onClose={() => setPaying(null)} />}
     </Screen>
   );
@@ -249,4 +304,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   pressed: { backgroundColor: colors.surfaceSunken },
+  placed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.sm },
+  placedChoice: { flexShrink: 1, maxWidth: '100%' },
+  pickDates: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  pickDatesActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
 });

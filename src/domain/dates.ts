@@ -77,6 +77,19 @@ export function shopMonthRange(year: number, month: number): TimeRange {
   return { start: shopMidnight(year, month, 1), end: shopMidnight(year, month + 1, 1) };
 }
 
+/**
+ * A month laid out for a calendar, Sunday first: each cell is the start of that shop day, with
+ * nulls before the 1st and after the last day so every week has seven cells.
+ */
+export function shopMonthGrid(year: number, month: number): (number | null)[] {
+  const first = new Date(Date.UTC(year, month, 1));
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells: (number | null)[] = Array.from({ length: first.getUTCDay() }, () => null);
+  for (let day = 1; day <= daysInMonth; day++) cells.push(shopMidnight(year, month, day));
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
 export function isSameShopDay(a: number, b: number): boolean {
   return startOfShopDay(a) === startOfShopDay(b);
 }
@@ -101,6 +114,18 @@ export function formatShopDateStamp(ms: number): string {
 export function formatShopDayShort(ms: number): string {
   const { month, day } = toShopDate(ms);
   return `${SHORT_MONTHS[month]} ${day}`;
+}
+
+/** "Nov 17, 2026", "Nov 3 – 9, 2026", "Nov 28 – Dec 2, 2026" or "Dec 30, 2026 – Jan 2, 2027". */
+export function formatShopDayRange(range: TimeRange): string {
+  const first = toShopDate(range.start);
+  const last = toShopDate(range.end - 1);
+  if (first.year !== last.year) return `${formatShopDate(range.start)} – ${formatShopDate(range.end - 1)}`;
+  if (first.month !== last.month) {
+    return `${formatShopDayShort(range.start)} – ${formatShopDayShort(range.end - 1)}, ${last.year}`;
+  }
+  if (first.day !== last.day) return `${SHORT_MONTHS[first.month]} ${first.day} – ${last.day}, ${last.year}`;
+  return formatShopDate(range.start);
 }
 
 /** "2:05 PM" */
