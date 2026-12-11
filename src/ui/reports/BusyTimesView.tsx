@@ -4,7 +4,7 @@ import { Panel, Section } from '@/ui/layout';
 import { Text } from '@/ui/Text';
 
 import { BarChart } from './BarChart';
-import { hourLabel, shownHours } from './HourlyRevenueChart';
+import { hourLabel, shownHours } from './OrderAnalytics';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

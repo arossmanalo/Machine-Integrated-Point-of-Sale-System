@@ -1,9 +1,9 @@
 import { shopDayRange, shopDaysRange, shopMidnight } from '../dates';
 import {
   busyTimes,
+  ordersOverTime,
   periodFigures,
   periodRange,
-  revenueByHour,
   sumFigures,
   yearFigures,
   type ReportData,
@@ -55,13 +55,46 @@ describe('periodFigures', () => {
   });
 });
 
-describe('revenueByHour', () => {
-  it('puts each payment of the day in its shop hour and leaves out voided orders', () => {
-    const hours = revenueByHour(data, shopDayRange(nov17));
-    expect(hours).toHaveLength(24);
-    // nov17 is 01:00 shop time.
-    expect(hours[1]).toBe(100000);
-    expect(hours.reduce((sum, amount) => sum + amount, 0)).toBe(100000);
+describe('ordersOverTime', () => {
+  // Thursday, December 10, 2026, 3 PM in Manila.
+  const now = shopMidnight(2026, 11, 10) + 15 * 3600000;
+  const order = (id: string, placedAt: number, loadCount = 1, voided = false) => ({
+    id,
+    placedAt,
+    loadCount,
+    status: 'PENDING',
+    voided,
+  });
+  const orders = [
+    order('A', shopMidnight(2026, 11, 10) + 9 * 3600000, 2), // today 9 AM
+    order('B', shopMidnight(2026, 11, 10) + 9 * 3600000 + 59 * 60000), // today 9:59 AM
+    order('C', shopMidnight(2026, 11, 4) + 10 * 3600000, 3), // Dec 4, six days ago
+    order('D', shopMidnight(2026, 11, 3) + 10 * 3600000), // Dec 3, outside the last 7 days
+    order('E', shopMidnight(2026, 1, 14) + 10 * 3600000), // February
+    order('F', shopMidnight(2026, 11, 10) + 9 * 3600000, 1, true), // voided
+    order('G', shopMidnight(2025, 11, 31) + 10 * 3600000), // last year
+  ];
+  const counts = (view: Parameters<typeof ordersOverTime>[1]) =>
+    ordersOverTime(orders, view, now).map((b) => b.orders);
+
+  it('counts orders by the hour they were placed today', () => {
+    const daily = ordersOverTime(orders, 'Daily', now);
+    expect(daily).toHaveLength(24);
+    expect(daily[9]).toMatchObject({ orders: 2, loads: 3 });
+    expect(counts('Daily').reduce((a, b) => a + b, 0)).toBe(2);
+  });
+
+  it('counts the last 7 days, ending today', () => {
+    const weekly = ordersOverTime(orders, 'Weekly', now);
+    expect(weekly[0]?.start).toBe(shopMidnight(2026, 11, 4));
+    expect(counts('Weekly')).toEqual([1, 0, 0, 0, 0, 0, 2]);
+  });
+
+  it('counts each day of this month and each month of this year', () => {
+    expect(counts('Monthly')).toHaveLength(31);
+    expect(counts('Monthly')[2]).toBe(1);
+    expect(counts('Monthly').reduce((a, b) => a + b, 0)).toBe(4);
+    expect(counts('Yearly')).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4]);
   });
 });
 

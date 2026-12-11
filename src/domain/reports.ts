@@ -3,10 +3,12 @@ import {
   addShopDays,
   inRange,
   shopHour,
-  shopWeekday,
+  shopMidnight,
   shopMonthRange,
+  shopWeekday,
   startOfShopDay,
   startOfShopMonth,
+  toShopDate,
   type TimeRange,
 } from './dates';
 
@@ -82,17 +84,6 @@ export function periodFigures(data: ReportData, range: TimeRange): PeriodFigures
   return { orders, loads, audited, revenue, revenueFromEarlierOrders, expenses, net: revenue - expenses };
 }
 
-/** Money received in each hour (0-23, shop time) of one day; voided orders' payments left out. */
-export function revenueByHour(data: Pick<ReportData, 'orders' | 'payments'>, day: TimeRange): Centavos[] {
-  const voided = new Set(data.orders.filter((order) => order.voided).map((order) => order.id));
-  const hours: Centavos[] = Array.from({ length: 24 }, () => 0);
-  for (const payment of data.payments) {
-    if (voided.has(payment.orderId) || !inRange(payment.receivedAt, day)) continue;
-    hours[shopHour(payment.receivedAt)] += payment.amount;
-  }
-  return hours;
-}
-
 export interface BusyCount {
   orders: number;
   loads: number;
@@ -145,6 +136,53 @@ export function busyTimes(orders: readonly ReportOrder[], range: TimeRange): Bus
 function indexOfMost(values: readonly number[]): number | null {
   const most = Math.max(...values);
   return most > 0 ? values.indexOf(most) : null;
+}
+
+export const ANALYTICS_VIEWS = ['Daily', 'Weekly', 'Monthly', 'Yearly'] as const;
+export type AnalyticsView = (typeof ANALYTICS_VIEWS)[number];
+
+export interface OrderBucket extends TimeRange, BusyCount {}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** The slots of a view, in shop time: hours of today, the last 7 days, days of this month, months of this year. */
+function analyticsSlots(view: AnalyticsView, now: number): TimeRange[] {
+  const today = startOfShopDay(now);
+  if (view === 'Daily') {
+    return Array.from({ length: 24 }, (_, h) => ({ start: today + h * HOUR_MS, end: today + (h + 1) * HOUR_MS }));
+  }
+  if (view === 'Weekly') {
+    return Array.from({ length: 7 }, (_, i) => {
+      const start = addShopDays(today, i - 6);
+      return { start, end: addShopDays(start, 1) };
+    });
+  }
+  const { year, month } = toShopDate(now);
+  if (view === 'Monthly') {
+    const { end } = shopMonthRange(year, month);
+    const days: TimeRange[] = [];
+    for (let start = shopMidnight(year, month, 1); start < end; start = addShopDays(start, 1)) {
+      days.push({ start, end: addShopDays(start, 1) });
+    }
+    return days;
+  }
+  return Array.from({ length: 12 }, (_, m) => shopMonthRange(year, m));
+}
+
+/**
+ * When orders came in: orders placed (and their loads) in each slot of the view. Counted on the
+ * day an order was placed, not when it was paid; voided orders are left out.
+ */
+export function ordersOverTime(orders: readonly ReportOrder[], view: AnalyticsView, now: number): OrderBucket[] {
+  const buckets = analyticsSlots(view, now).map((slot) => ({ ...slot, orders: 0, loads: 0 }));
+  for (const order of orders) {
+    if (order.voided) continue;
+    const bucket = buckets.find((b) => inRange(order.placedAt, b));
+    if (bucket === undefined) continue;
+    bucket.orders += 1;
+    bucket.loads += order.loadCount;
+  }
+  return buckets;
 }
 
 export const REPORT_PERIODS = ['Today', 'Last 7 days', 'This month'] as const;

@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { MachineRow } from '@/db/schema';
-import { formatShopDateTime, formatShopTime, inRange, shopDayRange, shopHour } from '@/domain/dates';
+import { formatShopDateTime, formatShopTime, inRange, shopDayRange } from '@/domain/dates';
 import { isLowStock } from '@/domain/inventory';
 import { formatRunLength, loggedRunTime } from '@/domain/machinePolicy';
 import { formatPeso } from '@/domain/money';
 import { can } from '@/domain/permissions';
-import { periodFigures, revenueByHour } from '@/domain/reports';
+import { periodFigures } from '@/domain/reports';
 import { isClosedStatus } from '@/domain/statuses';
 import { canRecordExpenses, listExpenses } from '@/services/expenses';
 import { listInventory } from '@/services/inventory';
@@ -23,7 +23,7 @@ import { Badge, Dialog } from '@/ui/controls';
 import { ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
 import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
 import { MachineGlyph, machineStatus } from '@/ui/machines/machineStatus';
-import { HourlyRevenueChart } from '@/ui/reports/HourlyRevenueChart';
+import { OrderAnalytics } from '@/ui/reports/OrderAnalytics';
 import { BalanceBadge, StatusBadge } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
 import { cardShadow, colors, MIN_TOUCH, radius, space, WIDE_LAYOUT_MIN } from '@/ui/theme';
@@ -193,10 +193,9 @@ export default function Today() {
           </Section>
 
           {can.seeRevenue(actor.role) && (
-            <Section title="Money received by hour" icon="chart-bar">
+            <Section title="Analytics" icon="chart-bar">
               <Panel style={styles.chartPanel}>
-                {figures.revenue === 0 && <Text tone="muted">No money received yet today.</Text>}
-                <HourlyRevenueChart hours={revenueByHour(reportData, today)} currentHour={shopHour(now)} />
+                <OrderAnalytics data={reportData.orders} now={now} />
               </Panel>
             </Section>
           )}
