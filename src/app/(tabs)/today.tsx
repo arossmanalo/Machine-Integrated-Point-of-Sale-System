@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { MachineRow } from '@/db/schema';
-import { formatShopDateTime, formatShopTime, inRange, shopDayRange } from '@/domain/dates';
+import { formatShopDate, formatShopDateTime, formatShopTime, inRange, shopDayRange } from '@/domain/dates';
 import { isLowStock } from '@/domain/inventory';
 import { formatRunLength, loggedRunTime } from '@/domain/machinePolicy';
 import { formatPeso } from '@/domain/money';
@@ -21,8 +21,8 @@ import { useToast } from '@/state/toast';
 import { Button, type IconName } from '@/ui/Button';
 import { Badge, Dialog } from '@/ui/controls';
 import { ExpenseDialog } from '@/ui/expenses/ExpenseDialog';
-import { EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
-import { MachineGlyph, machineStatus } from '@/ui/machines/machineStatus';
+import { CollapsiblePanel, EmptyState, ListRow, Notice, Panel, Row, Screen, Section, Stat } from '@/ui/layout';
+import { MachineGlyph, machineStatus, type MachineStatus } from '@/ui/machines/machineStatus';
 import { OrderAnalytics } from '@/ui/reports/OrderAnalytics';
 import { BalanceBadge, StatusBadge } from '@/ui/StatusBadge';
 import { Text } from '@/ui/Text';
@@ -37,6 +37,8 @@ export default function Today() {
   const { ctx, controllerState } = useApp();
   const [lowStockDismissed, setLowStockDismissed] = useState(false);
   const [recordingExpense, setRecordingExpense] = useState(false);
+  const [machinesOpen, setMachinesOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const toast = useToast();
   const action = useAction();
   const now = useNow(15000);
@@ -59,6 +61,7 @@ export default function Today() {
   const shopMachines = [...data.machineList].sort((a, b) => (SHOP_ORDER[a.type] ?? 9) - (SHOP_ORDER[b.type] ?? 9));
   const inUse = shopMachines.filter((m) => machineStatus(m, now).running).length;
   const free = shopMachines.filter((m) => machineStatus(m, now).label === 'Free').length;
+  const machineCounts = countStatuses(shopMachines.map((m) => machineStatus(m, now)));
 
   const today = shopDayRange(ctx.now());
   const todays = data.summaries.filter((s) => s.order.voidedAt === null && inRange(s.order.placedAt, today));
@@ -77,6 +80,8 @@ export default function Today() {
     expenses: data.expenses,
   };
   const figures = periodFigures(reportData, today);
+  const unpaidOpen = open.filter((s) => s.balance > 0).length;
+  const oldestOpen = open.at(-1);
 
   return (
     <Screen>
@@ -179,17 +184,30 @@ export default function Today() {
             icon="washing-machine"
             action={<Button label="All machines" kind="quiet" onPress={() => router.navigate('/machines')} />}
           >
-            <Panel style={styles.machinePanel}>
-              {shopMachines.length === 0 ? (
+            {shopMachines.length === 0 ? (
+              <Panel>
                 <EmptyState icon="washing-machine" title="No machines set up" body="Machines are added by support." />
-              ) : (
-                <View style={styles.machineGrid}>
+              </Panel>
+            ) : (
+              <CollapsiblePanel
+                name="machines"
+                expanded={machinesOpen}
+                onToggle={() => setMachinesOpen(!machinesOpen)}
+                summary={
+                  <Row wrap style={styles.summaryBadges}>
+                    {machineCounts.map(({ label, tone, count }) => (
+                      <Badge key={label} label={`${count} ${label}`} tone={tone} />
+                    ))}
+                  </Row>
+                }
+              >
+                <View style={[styles.machineGrid, styles.machinePanel]}>
                   {shopMachines.map((machine) => (
                     <MachineCard key={machine.id} machine={machine} />
                   ))}
                 </View>
-              )}
-            </Panel>
+              </CollapsiblePanel>
+            )}
           </Section>
 
           {can.seeRevenue(actor.role) && (
@@ -239,15 +257,34 @@ export default function Today() {
             icon="clipboard-list-outline"
             action={<Button label="View all" kind="quiet" onPress={() => router.navigate('/orders')} />}
           >
-            <Panel>
-              {open.length === 0 ? (
+            {open.length === 0 ? (
+              <Panel>
                 <EmptyState
                   icon="check-all"
                   title="No open jobs"
                   body="Every order is completed. New orders show here until they are picked up."
                 />
-              ) : (
-                open.slice(0, ACTIVE_ORDERS_SHOWN).map((s, index) => (
+              </Panel>
+            ) : (
+              <CollapsiblePanel
+                name="active orders"
+                expanded={ordersOpen}
+                onToggle={() => setOrdersOpen(!ordersOpen)}
+                summary={
+                  <View style={styles.summaryText}>
+                    <Row wrap style={styles.summaryBadges}>
+                      <Text variant="bodyStrong">{open.length} open</Text>
+                      {unpaidOpen > 0 && <Badge label={`${unpaidOpen} unpaid`} tone="danger" />}
+                    </Row>
+                    {oldestOpen !== undefined && (
+                      <Text variant="caption" tone="muted">
+                        Oldest from {formatShopDate(oldestOpen.order.placedAt)}
+                      </Text>
+                    )}
+                  </View>
+                }
+              >
+                {open.slice(0, ACTIVE_ORDERS_SHOWN).map((s, index) => (
                   <ListRow
                     key={s.order.id}
                     title={`${s.order.id} · ${s.customerName}`}
@@ -261,9 +298,9 @@ export default function Today() {
                     onPress={() => router.push(`/orders/${s.order.id}`)}
                     last={index === Math.min(open.length, ACTIVE_ORDERS_SHOWN) - 1}
                   />
-                ))
-              )}
-            </Panel>
+                ))}
+              </CollapsiblePanel>
+            )}
           </Section>
 
           <Section title="Quick actions" icon="lightning-bolt-outline">
@@ -316,6 +353,26 @@ export default function Today() {
       </Dialog>
     </Screen>
   );
+}
+
+const STATUS_ORDER = ['Free', 'In use', 'Press Start', 'Did not start', 'Switched off'];
+const STATUS_COUNT_WORDS: Record<string, string> = { 'Press Start': 'waiting for Start' };
+
+/** How many machines show each status, free first: "8 free", "2 in use", "1 waiting for Start". */
+function countStatuses(statuses: readonly MachineStatus[]): { label: string; tone: MachineStatus['tone']; count: number }[] {
+  const counts = new Map<string, { label: string; tone: MachineStatus['tone']; count: number }>();
+  for (const { label, tone } of statuses) {
+    const entry = counts.get(label);
+    if (entry) entry.count += 1;
+    else counts.set(label, { label, tone, count: 1 });
+  }
+  const rank = (label: string) => {
+    const index = STATUS_ORDER.indexOf(label);
+    return index === -1 ? STATUS_ORDER.length : index;
+  };
+  return [...counts.values()]
+    .sort((a, b) => rank(a.label) - rank(b.label))
+    .map((entry) => ({ ...entry, label: STATUS_COUNT_WORDS[entry.label] ?? entry.label.toLowerCase() }));
 }
 
 /** A machine at a glance; the Machines screen is where it is started. */
@@ -376,6 +433,8 @@ const styles = StyleSheet.create({
   main: { flex: 2, gap: space.xl },
   side: { flex: 1, gap: space.xl, minWidth: 320 },
   machinePanel: { padding: space.md },
+  summaryBadges: { gap: space.sm },
+  summaryText: { gap: 2 },
   machineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   machineCard: {
     flexGrow: 1,

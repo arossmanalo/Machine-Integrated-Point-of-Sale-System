@@ -306,6 +306,45 @@ export function Stat({
   );
 }
 
+/**
+ * A panel folded to a short summary until it is opened. The summary row is the toggle, so the
+ * whole row is a large target; `name` is what is shown or hidden, for screen readers.
+ */
+export function CollapsiblePanel({
+  name,
+  summary,
+  expanded,
+  onToggle,
+  children,
+}: {
+  name: string;
+  summary: ReactNode;
+  expanded: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Panel>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${expanded ? 'Hide' : 'Show'} ${name}`}
+        accessibilityState={{ expanded }}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.collapsibleHeader, pressed && { backgroundColor: colors.surfaceSunken }]}
+      >
+        <View style={styles.flex}>{summary}</View>
+        <View style={styles.collapsibleToggle}>
+          <Text variant="label" tone="accent">
+            {expanded ? 'Hide' : 'Show'}
+          </Text>
+          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={22} color={colors.accent} />
+        </View>
+      </Pressable>
+      {expanded && <View style={styles.collapsibleBody}>{children}</View>}
+    </Panel>
+  );
+}
+
 export function Divider() {
   return <View style={styles.dividerLine} />;
 }
@@ -328,6 +367,16 @@ const styles = StyleSheet.create({
   panelPadded: { padding: space.xl, gap: space.lg },
   panelInset: { borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, elevation: 0, shadowOpacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  collapsibleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH + space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  collapsibleToggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  collapsibleBody: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   wrap: { flexWrap: 'wrap' },
   listRow: {
     minHeight: MIN_TOUCH + space.md,
