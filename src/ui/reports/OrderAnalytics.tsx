@@ -13,7 +13,8 @@ import { Choice } from '@/ui/controls';
 import { Text } from '@/ui/Text';
 import { space } from '@/ui/theme';
 
-import { BarChart, type Bar } from './BarChart';
+import type { Bar } from './BarChart';
+import { LineChart } from './LineChart';
 
 /** The hours always shown, so a quiet morning still reads as a day. Activity outside widens it. */
 const FIRST_HOUR = 8;
@@ -81,7 +82,7 @@ export function OrderAnalytics({ data, now }: { data: readonly ReportOrder[]; no
       ? hours.map((hour) => ({ bucket: buckets[hour], index: hour }))
       : buckets.map((bucket, index) => ({ bucket, index }));
 
-  const bars: Bar[] = shown.flatMap(({ bucket, index }) =>
+  const points: Bar[] = shown.flatMap(({ bucket, index }) =>
     bucket === undefined
       ? []
       : [
@@ -108,7 +109,7 @@ export function OrderAnalytics({ data, now }: { data: readonly ReportOrder[]; no
         </Text>
       </View>
       {total === 0 && <Text tone="muted">No orders taken in this period yet.</Text>}
-      <BarChart bars={bars} />
+      <LineChart points={points} />
     </View>
   );
 }
